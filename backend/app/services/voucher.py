@@ -26,7 +26,7 @@ def voucher_public(v: dict, settings: dict | None = None) -> dict:
         "redeemExpiresAt": v.get("redeemExpiresAt"),
         "campaignCode": v.get("campaignCode"),
         "description": (
-            f"Minimal belanja {format_rp(v['minSpendRp'])}" if v.get("minSpendRp") else ""
+            f"Min. belanja Rp{format_rp(v['minSpendRp'])}" if v.get("minSpendRp") else ""
         ),
         # Untuk layar hijau: apa yang harus dilakukan crew
         "isDiscount": v["type"] in ("balik_lagi", "campaign") and int(v.get("valueRp", 0)) > 0 and int(v.get("minSpendRp", 0)) > 0,

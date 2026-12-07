@@ -9,7 +9,7 @@ export function Header({ title, subtitle }) {
       </div>
       <div className="min-w-0">
         <div className="text-xs font-bold text-deep uppercase tracking-wide">Cimol Bojot AA</div>
-        <div className="font-extrabold truncate">{title}</div>
+        <div className="font-extrabold leading-tight line-clamp-2">{title}</div>
         {subtitle && <div className="text-xs text-charcoal/60 truncate">{subtitle}</div>}
       </div>
     </header>

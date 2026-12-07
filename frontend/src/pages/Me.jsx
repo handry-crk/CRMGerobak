@@ -58,7 +58,7 @@ export default function Me() {
       <Header title={member.name ? `Hai, ${member.name}!` : 'Stamp Bojot'} subtitle={member.maskedPhone} />
       <section className="px-4 pt-4 text-center">
         <Dots active={member.stampsActive} total={stampsPerReward} />
-        <div className="mt-3 font-extrabold">{stampsPerReward - member.stampsActive} stamp lagi {rewardTitle.toLowerCase()}</div>
+        <div className="mt-3 font-extrabold">{stampsPerReward - member.stampsActive} stamp lagi buat {rewardTitle}</div>
         <div className="text-xs text-charcoal/60 mt-1">{member.visits} kunjungan · gabung {fmtTanggal(member.joinedAt)}</div>
       </section>
 

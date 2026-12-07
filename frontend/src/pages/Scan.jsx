@@ -114,7 +114,9 @@ export default function Scan() {
       <main className="max-w-[420px] mx-auto min-h-screen">
         <Header title="Stamp Bojot" />
         <div className="px-4 pt-6">
-          <div className="card border-brand"><div className="font-extrabold">Hmm, ada yang kurang pas.</div><p className="mt-1 text-sm">{state.message}</p></div>
+          <div className="card border-brand"><div className="font-extrabold">Hmm, ada yang kurang pas.</div><p className="mt-1 text-sm">{state.message}</p>
+            {state.code === 'qr_unknown' && <p className="mt-2 text-sm text-charcoal/70">Coba scan ulang stiker QR di gerobak, atau minta crew tunjukkan stikernya.</p>}
+            {state.code === 'rate_limited' && <p className="mt-2 text-sm text-charcoal/70">Tunggu sebentar lalu tekan Coba lagi.</p>}</div>
           {state.code !== 'qr_replaced' && <button className="btn-ghost w-full mt-4" onClick={() => location.reload()}>Coba lagi</button>}
           <Link to="/saya" className="block text-center text-sm mt-4 text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
         </div>
@@ -180,6 +182,18 @@ export default function Scan() {
         </section>
       )}
 
+      {activeVouchers.length > 0 && (
+        <section className="px-4 mt-6 space-y-3">
+          <div className="font-extrabold">Voucher Kakak</div>
+          {activeVouchers.map((v) => <VoucherCard key={v.id} v={v} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di atas dulu ya, Kak." />)}
+        </section>
+      )}
+      {otherVouchers.filter((v) => v.status === 'scheduled').length > 0 && (
+        <section className="px-4 mt-4 space-y-3">
+          {otherVouchers.filter((v) => v.status === 'scheduled').map((v) => <VoucherCard key={v.id} v={v} canRedeem={false} />)}
+        </section>
+      )}
+
       {!gate && res.granted && outlet.promoCode && outlet.promoQuestion && (
         <section className="px-4 mt-4">
           <button className={`chip w-full justify-center ${promoOn ? 'chip-on' : ''}`} onClick={togglePromo}>{promoOn ? '✓ ' : ''}{outlet.promoQuestion}</button>
@@ -204,18 +218,6 @@ export default function Scan() {
               <button className="btn-primary" onClick={() => saveProfile(false)} disabled={!profile.name && !profile.source}>Simpan</button>
             </div>
           </div>
-        </section>
-      )}
-
-      {activeVouchers.length > 0 && (
-        <section className="px-4 mt-6 space-y-3">
-          <div className="font-extrabold">Voucher Kakak</div>
-          {activeVouchers.map((v) => <VoucherCard key={v.id} v={v} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di atas dulu ya, Kak." />)}
-        </section>
-      )}
-      {otherVouchers.filter((v) => v.status === 'scheduled').length > 0 && (
-        <section className="px-4 mt-4 space-y-3">
-          {otherVouchers.filter((v) => v.status === 'scheduled').map((v) => <VoucherCard key={v.id} v={v} canRedeem={false} />)}
         </section>
       )}
 
