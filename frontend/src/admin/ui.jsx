@@ -1,11 +1,13 @@
+import { useEffect, useState } from 'react'
 import { fmtRp } from '../api.js'
 
 export function Tile({ label, value, sub, suffix = '' }) {
-  const show = value === null || value === undefined ? '–' : typeof value === 'number' ? fmtRp(value) + suffix : value
+  const empty = value === null || value === undefined
+  const show = empty ? '–' : typeof value === 'number' ? fmtRp(value) + suffix : value
   return (
     <div className="card">
       <div className="text-xs text-charcoal/60 font-bold">{label}</div>
-      <div className="text-2xl font-extrabold text-brand mt-1">{show}</div>
+      <div className={`text-2xl font-extrabold mt-1 ${empty ? 'text-charcoal/40' : 'text-brand'}`}>{show}</div>
       {sub && <div className="text-xs text-charcoal/60 mt-1">{sub}</div>}
     </div>
   )
@@ -85,11 +87,32 @@ export function Toast({ msg }) {
   return <div className="fixed bottom-4 inset-x-0 flex justify-center z-50 px-4"><div className="bg-charcoal text-white text-sm px-4 py-3 rounded-xl shadow-lg">{msg}</div></div>
 }
 
+/** Tanggal format Indonesia dd/mm/yyyy; nilai internal tetap ISO yyyy-mm-dd. */
+export function DateField({ value, onChange, placeholder = 'hh/bb/tttt' }) {
+  const toText = (iso) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso || '')
+  const [text, setText] = useState(toText(value))
+  useEffect(() => { setText(toText(value)) }, [value])
+  function handle(e) {
+    let d = e.target.value.replace(/\D/g, '').slice(0, 8)
+    let t = d
+    if (d.length > 4) t = `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`
+    else if (d.length > 2) t = `${d.slice(0, 2)}/${d.slice(2)}`
+    setText(t)
+    if (d.length === 8) {
+      const iso = `${d.slice(4, 8)}-${d.slice(2, 4)}-${d.slice(0, 2)}`
+      const dt = new Date(iso + 'T00:00:00')
+      if (!isNaN(dt) && dt.toISOString().slice(0, 10) === iso) onChange(iso)
+    }
+  }
+  const valid = text === '' || /^\d{2}\/\d{2}\/\d{4}$/.test(text)
+  return <input className={`input ${valid ? '' : 'border-brand'}`} inputMode="numeric" placeholder={placeholder} value={text} onChange={handle} />
+}
+
 export function RangePicker({ from, to, setFrom, setTo, area, setArea, areas }) {
   return (
     <div className="flex flex-wrap gap-2 items-end">
-      <Field label="Dari"><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-      <Field label="Sampai"><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      <Field label="Dari"><DateField value={from} onChange={setFrom} /></Field>
+      <Field label="Sampai"><DateField value={to} onChange={setTo} /></Field>
       {areas && (
         <Field label="Area">
           <select className="input" value={area} onChange={(e) => setArea(e.target.value)}>

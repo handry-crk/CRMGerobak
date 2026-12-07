@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { fmtTanggal } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, openWithAuth, today } from './adminApi.js'
-import { Field, Table } from './ui.jsx'
+import { DateField, Field, Table } from './ui.jsx'
 
 const EMPTY = { code: '', name: '', area: 'Bandung', city: '', address: '', lat: '', lng: '', priceZone: 'bandung', active: true }
 
@@ -30,7 +31,8 @@ export default function Outlets({ ctx }) {
   }
 
   async function rotate(o) {
-    if (!confirm(`Ganti QR ${o.name}? Stiker lama berhenti berfungsi dan harus dicetak ulang.`)) return
+    const typed = prompt(`GANTI QR untuk ${o.name} (${o.code})?\n\nSemua stiker yang sudah dicetak untuk gerobak ini akan BERHENTI BERFUNGSI dan harus dicetak ulang. Member tidak kehilangan apa pun.\n\nKetik kode outlet (${o.code}) untuk konfirmasi:`)
+    if (!typed || typed.trim().toUpperCase() !== o.code) { if (typed !== null) ctx.notify('Kode tidak cocok, QR tidak diganti'); return }
     try { await adminApi(`/api/admin/outlets/${o.id}/rotate-qr`, { method: 'POST' }); ctx.notify('QR diganti; cetak stiker baru'); load(); if (detail) openDetail(o) } catch (e) { ctx.notify(e.message) }
   }
 
@@ -73,11 +75,11 @@ export default function Outlets({ ctx }) {
           { key: 'url', label: 'QR', render: (o) => <span className="flex gap-2 flex-wrap">
             <button className="text-deep font-bold underline" onClick={(e) => { e.stopPropagation(); openWithAuth(`/api/admin/outlets/${o.id}/sticker.pdf`) }}>Stiker A6</button>
             <button className="text-deep font-bold underline" onClick={(e) => { e.stopPropagation(); openWithAuth(`/api/admin/outlets/${o.id}/sticker.pdf?variant=tent`) }}>Tent card</button>
-            {ctx.privileged && <button className="text-brand font-bold underline" onClick={(e) => { e.stopPropagation(); rotate(o) }}>Ganti QR</button>}
           </span> },
         ]}
         rows={rows}
         onRow={openDetail}
+        empty="Belum ada outlet. Tambahkan lewat + Outlet atau Impor CSV (kode, nama, area, koordinat), lalu unduh stikernya."
       />
 
       {editing && (
@@ -109,7 +111,7 @@ export default function Outlets({ ctx }) {
           <div className="card w-full max-w-2xl space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start gap-3">
               <div><div className="font-extrabold text-lg">{detail.outlet.name}</div><div className="text-xs text-charcoal/60">{detail.outlet.code} · {detail.outlet.area} · 30 hari terakhir</div>
-                <div className="text-xs mt-1 break-all">URL QR: <code>{detail.outlet.url}</code></div></div>
+                <div className="text-xs mt-1 break-all">URL QR: <code>{detail.outlet.url}</code>{detail.outlet.qrRotatedAt ? ` · QR diganti ${fmtTanggal(detail.outlet.qrRotatedAt)}` : ''}</div></div>
               <div className="flex gap-2">
                 {ctx.privileged && <button className="btn-ghost" onClick={() => { setEditing({ ...detail.outlet }); setDetail(null) }}>Edit</button>}
                 <button className="btn-ghost" onClick={() => setDetail(null)}>Tutup</button>
@@ -129,12 +131,18 @@ export default function Outlets({ ctx }) {
             </div>
             {ctx.user.role !== 'Viewer' && (
               <form onSubmit={saveTx} className="flex flex-wrap gap-2 items-end">
-                <Field label="Tanggal"><input type="date" className="input" value={tx.day} onChange={(e) => setTx({ ...tx, day: e.target.value })} /></Field>
+                <Field label="Tanggal"><DateField value={tx.day} onChange={(v) => setTx({ ...tx, day: v })} /></Field>
                 <Field label="Transaksi (POS)"><input className="input" inputMode="numeric" value={tx.transactions} onChange={(e) => setTx({ ...tx, transactions: e.target.value })} /></Field>
                 <Field label="Revenue (Rp)"><input className="input" inputMode="numeric" value={tx.revenue} onChange={(e) => setTx({ ...tx, revenue: e.target.value })} /></Field>
                 <Field label="Hadiah gratis keluar"><input className="input" inputMode="numeric" value={tx.rewardsGiven} onChange={(e) => setTx({ ...tx, rewardsGiven: e.target.value })} placeholder="laporan Ops" /></Field>
                 <button className="btn-primary">Simpan laporan hari ini</button>
               </form>
+            )}
+            {ctx.privileged && (
+              <div className="border-t border-line pt-3 flex items-center justify-between gap-3 flex-wrap">
+                <div className="text-xs text-charcoal/70">Stiker gerobak ini bocor/disalahgunakan? Ganti QR membuat stiker lama mati — perlu cetak ulang.</div>
+                <button className="btn-ghost text-brand border-brand" onClick={() => rotate(detail.outlet)}>Ganti QR gerobak ini…</button>
+              </div>
             )}
             {detail.transactions.length > 0 && <div className="text-xs text-charcoal/70">Transaksi tercatat: {detail.transactions.map((t) => `${t.day.slice(5)}: ${t.transactions ?? '–'} trx / ${t.rewardsGiven ?? '–'} hadiah`).join(' · ')}</div>}
             <div>

@@ -140,10 +140,33 @@ async def main(base: str, chrome: str, shots: str):
         rotated_old = outs[3]["qrToken"]
 
         async def t_rotate():
-            ad.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
-            await ad.locator('tr:has-text("BDG-DGO-01") button:has-text("Ganti QR")').click()
+            await ad.click("text=Gerobak AA – Dago")
+            await ad.wait_for_selector("text=Ganti QR gerobak ini")
+            ad.once("dialog", lambda d: asyncio.ensure_future(d.accept("BDG-DGO-01")))
+            await ad.click('button:has-text("Ganti QR gerobak ini")')
             await ad.wait_for_selector("text=QR diganti")
-        await step("Admin: ganti QR outlet Dago", t_rotate())
+            await ad.keyboard.press("Escape")
+            await ad.reload()
+            await ad.wait_for_selector("text=BDG-DGO-01")
+        await step("Admin: ganti QR dari detail outlet dengan konfirmasi kode", t_rotate())
+
+        async def t_program_banner():
+            await ad.click('a:has-text("Ringkasan")')
+            await ad.wait_for_selector("text=Program aktif")
+            await ad.click('a:has-text("Pengaturan")')
+            await ad.wait_for_selector("text=Program aktif")
+            await ad.fill('label:has-text("Stamp per reward") input', "2")
+            await ad.click('button:has-text("Simpan pengaturan")')
+            await ad.wait_for_selector("text=Berbeda dari program resmi")
+            ad.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
+            await ad.click('button:has-text("Kembalikan ke program resmi")')
+            await ad.wait_for_selector("text=dikembalikan ke program resmi")
+            await ad.wait_for_timeout(500)
+            assert await ad.locator("text=Berbeda dari program resmi").count() == 0
+            await ad.wait_for_selector("text=Stamp per reward 2 → 5")
+            # kembalikan nilai uji agar skenario customer di bawah tidak tertahan jeda 20 menit / tukar H+1
+            await api.put("/api/admin/settings", headers=H, json={"minMinutesBetweenStamps": 0, "rewardRedeemAfterDays": 0})
+        await step("Admin: banner program & peringatan penyimpangan, kembalikan ke program resmi, audit terbaca", t_program_banner())
 
         async def t_staff():
             await ad.click('a:has-text("Anti-fraud")')

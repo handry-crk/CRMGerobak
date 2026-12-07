@@ -176,3 +176,54 @@ async def bootstrap(db: AsyncIOMotorDatabase) -> None:
                 "createdAt": iso(now_utc()),
             }
         )
+
+
+# Program resmi (spec). Dipakai untuk peringatan bila pengaturan produksi menyimpang (mis. nilai uji internal tertinggal).
+SPEC_PROGRAM = {
+    "stampsPerReward": 5,
+    "rewardTitle": "Cimol Bojot kecil gratis",
+    "rewardValueRp": 6000,
+    "welcomeVoucher": {"enabled": True, "title": "Potongan 3.000", "valueRp": 3000, "minSpendRp": 15000, "startAfterDays": 3, "validDays": 7},
+    "rewardRedeemAfterDays": 1,
+    "maxRedemptionsPerOutletPerDay": 10,
+    "minMinutesBetweenStamps": 20,
+    "maxStampsPerDay": 2,
+}
+
+SETTING_LABELS = {
+    "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
+    "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar H+",
+    "maxRedemptionsPerOutletPerDay": "Kuota penukaran/gerobak/hari", "maxStampsPerOutletPerDay": "Maks. stamp/outlet/hari",
+    "maxStampsPerDay": "Maks. stamp/hari", "minMinutesBetweenStamps": "Jeda minimal (menit)", "geofenceM": "Geofence (m)",
+    "redeemCountdownSec": "Hitung mundur tukar (detik)", "feedbackPrompt": "Tanya rating", "feedbackRequired": "Rating wajib",
+    "activePromoCode": "Kode promo aktif", "activePromoQuestion": "Pertanyaan promo", "adminEmail": "Email digest",
+    "welcomeVoucher.enabled": "Balik Lagi aktif", "welcomeVoucher.title": "Balik Lagi: judul", "welcomeVoucher.valueRp": "Balik Lagi: nilai (Rp)",
+    "welcomeVoucher.minSpendRp": "Balik Lagi: min. belanja (Rp)", "welcomeVoucher.startAfterDays": "Balik Lagi: mulai H+",
+    "welcomeVoucher.validDays": "Balik Lagi: berlaku (hari)",
+}
+
+
+def program_status(settings: dict) -> dict:
+    """Kalimat program + daftar penyimpangan dari program resmi."""
+    from .utils import format_rp
+    wv = settings.get("welcomeVoucher", {})
+    text = (f"{settings['stampsPerReward']} stamp = {settings['rewardTitle']} (Rp{format_rp(settings['rewardValueRp'])}), tukar H+{settings.get('rewardRedeemAfterDays', 0)}"
+            + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", aktif H+{wv.get('startAfterDays')} selama {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
+            + f" · kuota tukar {settings.get('maxRedemptionsPerOutletPerDay', 0) or '∞'}/gerobak/hari")
+    deviations = []
+    def chk(key, expected, actual):
+        if actual != expected:
+            deviations.append({"key": key, "label": SETTING_LABELS.get(key, key), "expected": expected, "actual": actual})
+    for k, v in SPEC_PROGRAM.items():
+        if k == "welcomeVoucher":
+            for wk, wvv in v.items():
+                chk(f"welcomeVoucher.{wk}", wvv, wv.get(wk))
+        elif k == "maxRedemptionsPerOutletPerDay":
+            if int(settings.get(k, 0) or 0) == 0 or int(settings.get(k, 0)) > 30:
+                deviations.append({"key": k, "label": SETTING_LABELS[k], "expected": "≤ 30", "actual": settings.get(k)})
+        elif k == "rewardTitle":
+            if "cimol bojot kecil" not in str(settings.get(k, "")).lower():
+                deviations.append({"key": k, "label": SETTING_LABELS[k], "expected": v, "actual": settings.get(k)})
+        else:
+            chk(k, v, settings.get(k))
+    return {"text": text, "deviations": deviations, "ok": not deviations}

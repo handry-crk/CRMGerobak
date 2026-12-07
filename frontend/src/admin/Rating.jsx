@@ -47,7 +47,7 @@ export default function Rating({ ctx }) {
       <div className="flex flex-wrap gap-2 items-end">
         <RangePicker from={from} to={to} setFrom={setFrom} setTo={setTo} />
         <label className="flex items-center gap-2 text-sm pb-3"><input type="checkbox" checked={low} onChange={(e) => setLow(e.target.checked)} /> Hanya rasa ≤ Kurang</label>
-        {ctx.privileged && <button className="btn-ghost" onClick={() => downloadWithAuth(`/api/admin/export/feedback.csv?from=${from}&to=${to}`, 'feedback.csv')}>Ekspor CSV</button>}
+        {ctx.privileged && <button className="btn-ghost" disabled={data.items.length === 0} onClick={() => downloadWithAuth(`/api/admin/export/feedback.csv?from=${from}&to=${to}`, 'feedback.csv')}>Ekspor CSV</button>}
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <Dist title="Rasa cimol" dist={data.distribution} scale={data.scale} groups={data.groups} labels={data.groupLabels} />
@@ -61,7 +61,7 @@ export default function Rating({ ctx }) {
       <div className="card"><div className="text-sm font-bold mb-2">Rating & komentar terbaru</div>
         <Table cols={[{ key: 'at', label: 'Waktu', render: (f) => fmtTanggal(f.at, { hour: '2-digit', minute: '2-digit' }) }, { key: 'outlet', label: 'Outlet' },
           { key: 'rating', label: 'Rasa', render: (f) => `${emoji(f.rating)} ${f.rating}` }, { key: 'service', label: 'Pelayanan', render: (f) => (f.service ? `${emoji(f.service)} ${f.service}` : '–') },
-          { key: 'tags', label: 'Tag', render: (f) => f.tags.join(', ') || '–' }, { key: 'comment', label: 'Ditulis sendiri' }]} rows={data.items} /></div>
+          { key: 'tags', label: 'Tag', render: (f) => f.tags.join(', ') || '–' }, { key: 'comment', label: 'Ditulis sendiri' }]} rows={data.items} empty="Belum ada rating. Rating masuk saat member menilai kunjungan sebelumnya di scan berikutnya atau di halaman Stamp & voucher saya." /></div>
       <p className="text-xs text-charcoal/60">Skala: 😖 Kecewa · 😕 Kurang · 🙂 Biasa aja · 😄 Puas · 🤩 Puas banget. Kelompok: Tidak puas (1–2), Biasa (3), Puas (4–5). Data tersedia untuk Service Excellence Dashboard lewat <code>GET /api/public-metrics/ratings</code>.</p>
     </div>
   )

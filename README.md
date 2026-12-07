@@ -58,6 +58,9 @@ Dev terpisah: `uvicorn app.main:app --reload` (port 8000) + `cd frontend && npm 
 Role **Manager** (akses penuh: termasuk kelola akun admin, job, data contoh), **Marketing Team Leader** & **CRM Lead** (operasional: pengaturan program, member, nomor crew, campaign, ekspor), **Area** (hanya area yang ditugaskan, nomor dimasker), **Viewer** (baca, nomor dimasker). Akun bawaan `Admin` = Manager.
 Ringkasan (member baru, aktif 30D, stamp, scan rate, repeat 30D, redemption, Balik Lagi, rating, grafik per hari/jam/minggu, top/bottom outlet, perlu dicek, lonjakan) · Outlet & QR (CRUD, impor CSV, heatmap hari×jam, transaksi POS manual, stiker A6/tent card PDF, ZIP per area, **Ganti QR**) · Member (cari, detail, ±stamp, voucher manual, blokir, hapus/anonimkan — semua dengan alasan → audit log) · Voucher (statistik, campaign per segmen) · Rating · Pengaturan (program, anti-abuse, Balik Lagi, promo aktif, admin, job, audit).
 
+## Program resmi & pengaman pengaturan
+Dashboard menampilkan kalimat **Program aktif** di Ringkasan & Pengaturan. Bila pengaturan menyimpang dari program resmi (5 stamp = Cimol Bojot kecil Rp6.000, Balik Lagi Rp3.000 min. Rp15.000 H+3 selama 7 hari, tukar H+1, kuota 10, jeda 20 menit, maks 2 stamp/hari) muncul peringatan merah dan tombol **Kembalikan ke program resmi** — supaya nilai uji internal tidak terbawa ke stiker yang dicetak.
+
 ## Anti-fraud crew (lapis 1 + 3)
 - **Batasi kerugian**: aturan stamp di atas + voucher reward baru bisa ditukar **H+1** (`rewardRedeemAfterDays`) + kuota penukaran per gerobak per hari (`maxRedemptionsPerOutletPerDay`, lebih → ditolak ramah + alert).
 - **Hilangkan motif**: daftar **nomor crew & keluarga** (tab Anti-fraud) — tetap bisa scan, tanpa voucher, tidak masuk KPI; jangan beri insentif crew per stamp/member.
@@ -78,7 +81,7 @@ Admin: `/api/admin/*` (Bearer token). Integrasi (header `X-Api-Key`): `GET /api/
 ```bash
 cd backend && python -m pytest -q     # 29 skenario acceptance API (mongomock, tanpa server Mongo)
 ```
-End-to-end lewat browser sungguhan (25 skenario admin + customer, butuh Chrome & `pip install playwright`):
+End-to-end lewat browser sungguhan (26 skenario admin + customer, butuh Chrome & `pip install playwright`):
 ```bash
 cd frontend && npm run build && cd ../backend
 USE_MOCK_DB=true ENABLE_SCHEDULER=false RATE_LIMIT_IP_PER_MIN=100000 RATE_LIMIT_PHONE_PER_MIN=100000 uvicorn app.main:app --port 8000 &

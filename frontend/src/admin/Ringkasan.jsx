@@ -26,8 +26,15 @@ export default function Ringkasan({ ctx }) {
   const total = perDay.reduce((a, d) => a + d.stamps, 0)
   const best = perDay.reduce((a, d) => (d.stamps > (a?.stamps ?? -1) ? d : a), null)
 
+  const prog = data.program
   return (
     <div className="space-y-4">
+      {prog && (
+        <div className={`rounded-xl px-4 py-3 text-sm ${prog.ok ? 'bg-white border border-line' : 'bg-tint border border-brand'}`}>
+          <span className="font-bold">Program aktif: </span>{prog.text}
+          {!prog.ok && <div className="mt-1 text-deep font-bold">⚠ Berbeda dari program resmi: {prog.deviations.map((d) => `${d.label} ${JSON.stringify(d.actual)} (seharusnya ${JSON.stringify(d.expected)})`).join(' · ')} — perbaiki di Pengaturan sebelum stiker dicetak.</div>}
+        </div>
+      )}
       <RangePicker from={from} to={to} setFrom={setFrom} setTo={setTo} area={area} setArea={setArea} areas={ctx.user.role === 'Area' ? ctx.user.areas : ctx.meta.areas} />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

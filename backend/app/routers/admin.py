@@ -11,7 +11,8 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
 from ..config import config
-from ..db import ADMIN_ROLES, AREAS, DEFAULT_SETTINGS, RATING_GROUPS, RATING_SCALE, get_db, get_settings, rating_group
+from ..db import (ADMIN_ROLES, AREAS, DEFAULT_SETTINGS, RATING_GROUPS, RATING_SCALE, SETTING_LABELS, SPEC_PROGRAM, get_db,
+                  get_settings, program_status, rating_group)
 from ..security import (
     day_range, parse_day, admin_login, admin_public, area_filter, can_see_full_phone, current_admin, new_pin_hash, require_roles,
 )
@@ -103,6 +104,7 @@ async def summary(
         for f in data["flagged"]:
             f["phone"] = mask_phone(f["phone"])
     data["velocity"] = await analytics.velocity_alerts(db)
+    data["program"] = program_status(await get_settings(db))
     return data
 
 
@@ -616,7 +618,37 @@ async def list_feedback(from_: str | None = Query(default=None, alias="from"), t
 async def read_settings(user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = Depends(get_db)):
     s = await get_settings(db)
     s.pop("_id", None)
+    s["_program"] = program_status(s)
     return s
+
+
+@router.post("/settings/restore-program")
+async def restore_program(user: dict = Depends(LEAD), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Kembalikan pengaturan ke program resmi (spec)."""
+    before = await get_settings(db)
+    await db.settings.update_one({"_id": "main"}, {"$set": SPEC_PROGRAM}, upsert=True)
+    after = await get_settings(db)
+    await audit(db, user, "settings.restore_program", None, {"changes": _settings_diff(before, after)})
+    after.pop("_id", None)
+    after["_program"] = program_status(after)
+    return after
+
+
+def _flatten(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        if k == "_id":
+            continue
+        if isinstance(v, dict):
+            out.update(_flatten(v, f"{prefix}{k}."))
+        else:
+            out[f"{prefix}{k}"] = v
+    return out
+
+
+def _settings_diff(before: dict, after: dict) -> list[dict]:
+    b, a = _flatten(before), _flatten(after)
+    return [{"key": k, "label": SETTING_LABELS.get(k, k), "from": b.get(k), "to": a.get(k)} for k in a if b.get(k) != a.get(k)]
 
 
 @router.put("/settings")
@@ -634,10 +666,12 @@ async def write_settings(body: dict, user: dict = Depends(LEAD), db: AsyncIOMoto
                 raise HTTPException(422, {"code": "bad_value", "message": f"{k} harus angka."})
     if upd.get("stampsPerReward", 5) < 2:
         raise HTTPException(422, {"code": "bad_value", "message": "stampsPerReward minimal 2."})
+    before = await get_settings(db)
     await db.settings.update_one({"_id": "main"}, {"$set": upd}, upsert=True)
-    await audit(db, user, "settings.update", None, upd)
     s = await get_settings(db)
+    await audit(db, user, "settings.update", None, {"changes": _settings_diff(before, s)})
     s.pop("_id", None)
+    s["_program"] = program_status(s)
     return s
 
 
@@ -732,7 +766,14 @@ async def toggle_user(user_id: str, user: dict = Depends(MGR), db: AsyncIOMotorD
 
 @router.get("/audit")
 async def audit_list(user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = Depends(get_db)):
-    return [{**a, "id": a.pop("_id")} async for a in db.audit_log.find({}).sort("at", -1).limit(200)]
+    rows = [{**a, "id": a.pop("_id")} async for a in db.audit_log.find({}).sort("at", -1).limit(200)]
+    outlets = {o["_id"]: f'{o["code"]} {o["name"]}' async for o in db.outlets.find({}, {"code": 1, "name": 1})}
+    members = {m["_id"]: (m.get("name") or m.get("phone")) async for m in db.members.find({}, {"name": 1, "phone": 1})}
+    users = {u["_id"]: u["name"] async for u in db.admin_users.find({}, {"name": 1})}
+    for r in rows:
+        t = r.get("target")
+        r["targetName"] = outlets.get(t) or members.get(t) or users.get(t) or (r.get("detail") or {}).get("name") or (r.get("detail") or {}).get("code") or t
+    return rows
 
 
 # ---------- Job & export ----------

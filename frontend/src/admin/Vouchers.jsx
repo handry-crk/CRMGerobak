@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtRp } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, today } from './adminApi.js'
-import { Field, Table, Tile } from './ui.jsx'
+import { DateField, Field, Table } from './ui.jsx'
 
 const TYPE_LABEL = { balik_lagi: 'Balik Lagi (welcome)', stamp_reward: 'Reward 5 stamp', campaign: 'Campaign / manual', welcome: 'Welcome' }
 const EMPTY = { code: '', title: '', valueRp: 3000, minSpendRp: 15000, validFrom: today(), validTo: daysAgo(-14), segment: 'semua', area: '', minVisits: 3, maxIssue: '', phones: '' }
@@ -53,14 +53,14 @@ export default function Vouchers({ ctx }) {
             </div>
           )
         })}
-        {types.length === 0 && <div className="card text-sm text-charcoal/60 col-span-full">Belum ada voucher.</div>}
+        {types.length === 0 && <div className="card text-sm text-charcoal/60 col-span-full">Belum ada voucher. Voucher Balik Lagi terbit otomatis saat member pertama mendaftar; voucher reward saat stamp ke-5; atau buat campaign di bawah.</div>}
       </div>
 
       <div className="flex gap-2 flex-wrap">
         {ctx.privileged && <button className="btn-primary" onClick={() => setForm({ ...EMPTY })}>+ Campaign voucher</button>}
-        {ctx.privileged && <button className="btn-ghost" onClick={() => downloadWithAuth('/api/admin/export/vouchers.csv', 'vouchers.csv')}>Ekspor CSV</button>}
+        {ctx.privileged && <button className="btn-ghost" disabled={types.length === 0} onClick={() => downloadWithAuth('/api/admin/export/vouchers.csv', 'vouchers.csv')}>Ekspor CSV</button>}
       </div>
-      <p className="text-xs text-charcoal/60">Notifikasi WA untuk voucher campaign menyusul di Iterasi 1 (Fonnte). Saat ini voucher tampil di halaman “Stamp & voucher saya” member.</p>
+      <p className="text-xs text-charcoal/60">Notifikasi WhatsApp belum aktif. Voucher campaign tampil di halaman “Stamp & voucher saya” milik member dan saat member scan QR berikutnya.</p>
 
       <Table
         cols={[
@@ -75,7 +75,7 @@ export default function Vouchers({ ctx }) {
           </span> },
         ]}
         rows={stats.campaigns}
-        empty="Belum ada campaign"
+        empty="Belum ada campaign. Gunakan + Campaign voucher untuk promo ke segmen member (payday, reaktivasi dorman, area tertentu)."
       />
 
       {form && (
@@ -89,8 +89,8 @@ export default function Vouchers({ ctx }) {
             <Field label="Judul (tampil ke member)"><input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Balik Lagi: potongan 3.000" /></Field>
             <div className="grid grid-cols-3 gap-3">
               <Field label="Min. belanja"><input className="input" inputMode="numeric" value={form.minSpendRp} onChange={(e) => setForm({ ...form, minSpendRp: e.target.value })} /></Field>
-              <Field label="Mulai"><input type="date" className="input" value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></Field>
-              <Field label="Sampai"><input type="date" className="input" value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} /></Field>
+              <Field label="Mulai"><DateField value={form.validFrom} onChange={(v) => setForm({ ...form, validFrom: v })} /></Field>
+              <Field label="Sampai"><DateField value={form.validTo} onChange={(v) => setForm({ ...form, validTo: v })} /></Field>
             </div>
             <Field label="Segmen">
               <select className="input" value={form.segment} onChange={(e) => setForm({ ...form, segment: e.target.value })}>

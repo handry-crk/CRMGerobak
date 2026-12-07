@@ -29,7 +29,7 @@ export default function Members({ ctx }) {
       <div className="flex flex-wrap gap-2 items-end">
         <Field label="Cari nomor / nama"><input className="input" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="0812… atau nama" /></Field>
         <div className="text-sm text-charcoal/60 pb-3">{data.total} member</div>
-        {ctx.privileged && <button className="btn-ghost" onClick={() => downloadWithAuth('/api/admin/export/members.csv', 'members.csv')}>Ekspor CSV</button>}
+        {ctx.privileged && <button className="btn-ghost" disabled={data.total === 0} onClick={() => downloadWithAuth('/api/admin/export/members.csv', 'members.csv')}>Ekspor CSV</button>}
       </div>
       <Table
         cols={[
@@ -40,6 +40,7 @@ export default function Members({ ctx }) {
         ]}
         rows={data.items}
         onRow={open}
+        empty={q ? 'Tidak ada member yang cocok.' : 'Belum ada member. Member muncul setelah customer scan QR di gerobak — unduh dan tempel stiker dari tab Outlet & QR.'}
       />
       <div className="flex gap-2 justify-center text-sm">
         <button className="btn-ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
