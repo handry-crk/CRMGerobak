@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtRp } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, today } from './adminApi.js'
-import { DateField, Field, Table, tgl } from './ui.jsx'
+import { DateField, Field, Table, tgl, RpInput } from './ui.jsx'
 
 const TYPE_LABEL = { balik_lagi: 'Balik Lagi (member baru)', stamp_reward: 'Reward stamp penuh', campaign: 'Campaign / manual', welcome: 'Sambutan' }
 const EMPTY = { code: '', title: '', valueRp: 3000, minSpendRp: 15000, validFrom: today(), validTo: daysAgo(-14), segment: 'semua', area: '', minVisits: 3, maxIssue: '', phones: '' }
@@ -79,16 +79,16 @@ export default function Vouchers({ ctx }) {
       />
 
       {form && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setForm(null)}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setForm(null)}>
           <form className="card w-full max-w-lg space-y-3" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
             <div className="font-extrabold">Campaign voucher</div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Kode"><input className="input" required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="BACK-03" /></Field>
-              <Field label="Nilai (Rp)"><input className="input" inputMode="numeric" value={form.valueRp} onChange={(e) => setForm({ ...form, valueRp: e.target.value })} /></Field>
+              <Field label="Nilai (Rp)"><RpInput value={form.valueRp} onChange={(v) => setForm({ ...form, valueRp: v })} /></Field>
             </div>
             <Field label="Judul (tampil ke member)"><input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Balik Lagi: potongan 3.000" /></Field>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Min. belanja"><input className="input" inputMode="numeric" value={form.minSpendRp} onChange={(e) => setForm({ ...form, minSpendRp: e.target.value })} /></Field>
+              <Field label="Min. belanja (Rp)"><RpInput value={form.minSpendRp} onChange={(v) => setForm({ ...form, minSpendRp: v })} /></Field>
               <Field label="Mulai"><DateField value={form.validFrom} onChange={(v) => setForm({ ...form, validFrom: v })} /></Field>
               <Field label="Sampai"><DateField value={form.validTo} onChange={(v) => setForm({ ...form, validTo: v })} /></Field>
             </div>

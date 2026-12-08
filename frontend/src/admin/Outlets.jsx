@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, openWithAuth, today } from './adminApi.js'
-import { DateField, Field, Table, tgl, MoreMenu, useNarrow } from './ui.jsx'
+import { DateField, Field, Table, tgl, MoreMenu, useNarrow, RpInput } from './ui.jsx'
 
 const EMPTY = { code: '', name: '', area: 'Bandung', city: '', address: '', lat: '', lng: '', priceZone: 'bandung', active: true }
 
@@ -87,7 +87,7 @@ export default function Outlets({ ctx }) {
       />
 
       {editing && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setEditing(null)}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setEditing(null)}>
           <form className="card w-full max-w-lg space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()} onSubmit={save}>
             <div className="font-extrabold">{editing.id ? 'Edit outlet' : 'Outlet baru'}</div>
             <div className="grid grid-cols-2 gap-3">
@@ -117,8 +117,8 @@ export default function Outlets({ ctx }) {
       )}
 
       {detail && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setDetail(null)}>
-          <div className="card w-full max-w-2xl space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setDetail(null)}>
+          <div className="card w-full max-w-4xl space-y-3 max-h-[90vh] overflow-auto" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start gap-3">
               <div><div className="font-extrabold text-lg">{detail.outlet.name}</div><div className="text-xs text-charcoal/70">{detail.outlet.code} · {detail.outlet.area} · 30 hari terakhir</div>
                 <div className="text-xs mt-1 break-all">URL QR: <code>{detail.outlet.url}</code>{detail.outlet.qrRotatedAt ? ` · QR diganti ${fmtTanggal(detail.outlet.qrRotatedAt)}` : ''}</div></div>
@@ -143,7 +143,7 @@ export default function Outlets({ ctx }) {
               <form onSubmit={saveTx} className="flex flex-wrap gap-2 items-end">
                 <Field label="Tanggal"><DateField value={tx.day} onChange={(v) => setTx({ ...tx, day: v })} /></Field>
                 <Field label="Transaksi (POS)"><input className="input" inputMode="numeric" value={tx.transactions} onChange={(e) => setTx({ ...tx, transactions: e.target.value })} /></Field>
-                <Field label="Revenue (Rp)"><input className="input" inputMode="numeric" value={tx.revenue} onChange={(e) => setTx({ ...tx, revenue: e.target.value })} /></Field>
+                <Field label="Omzet (Rp)"><RpInput value={tx.revenue} onChange={(v) => setTx({ ...tx, revenue: v })} /></Field>
                 <Field label="Hadiah gratis keluar"><input className="input" inputMode="numeric" value={tx.rewardsGiven} onChange={(e) => setTx({ ...tx, rewardsGiven: e.target.value })} placeholder="laporan Ops" /></Field>
                 <button className="btn-primary">Simpan laporan hari ini</button>
               </form>

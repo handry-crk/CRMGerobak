@@ -54,8 +54,8 @@ export default function Members({ ctx }) {
       </div>
 
       {detail && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setDetail(null)}>
-          <div className="card w-full max-w-2xl space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setDetail(null)}>
+          <div className="card w-full max-w-4xl space-y-3 max-h-[90vh] overflow-auto" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <div><div className="font-extrabold text-lg">{detail.member.name || 'Tanpa nama'} · {detail.member.phone}</div>
                 <div className="text-xs text-charcoal/70">Gabung {fmtTanggal(detail.member.joinedAt)} · {detail.member.visits} kunjungan · {detail.member.stampsTotal} stamp total · {detail.member.rewardsEarned} reward · sumber: {detail.member.source || '–'} · {detail.member.devices} perangkat</div></div>

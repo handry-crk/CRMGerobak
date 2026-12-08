@@ -69,21 +69,25 @@ export function Table({ cols, rows, empty = 'Belum ada data', onRow }) {
     <>
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr className="bg-deep text-white">{cols.map((c) => <th key={c.key} className={`px-3 py-2 text-left font-bold ${c.align === 'right' ? 'text-right' : ''}`}>{c.label}</th>)}</tr></thead>
+          <thead><tr className="bg-deep text-white">{cols.map((c) => <th key={c.key} className={`px-3 py-2 text-left font-bold ${c.align === 'right' ? 'text-right' : ''}`}>{c.label}</th>)}{onRow && <th className="px-3 py-2"><span className="sr-only">Buka detail</span></th>}</tr></thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.id || i} className={`border-b border-line ${onRow ? 'cursor-pointer hover:bg-tint/40' : ''}`} onClick={() => onRow?.(r)}>
+              <tr key={r.id || i} className={`border-b border-line ${onRow ? 'cursor-pointer hover:bg-tint/40 focus-visible:bg-tint/40' : ''}`} onClick={() => onRow?.(r)}
+                {...(onRow ? { tabIndex: 0, role: 'button', onKeyDown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onRow(r) } } } : {})}>
                 {cols.map((c) => <td key={c.key} className={`px-3 py-2 ${c.align === 'right' ? 'text-right tabular-nums' : ''}`}>{c.render ? c.render(r) : r[c.key] ?? '–'}</td>)}
+                {onRow && <td className="px-3 py-2 text-right whitespace-nowrap font-bold text-deep">Detail ›</td>}
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-6 text-center text-charcoal/70">{empty}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={cols.length + (onRow ? 1 : 0)} className="px-3 py-6 text-center text-charcoal/70">{empty}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="md:hidden space-y-2">
         {rows.map((r, i) => (
-          <div key={r.id || i} className="card text-sm" onClick={() => onRow?.(r)}>
+          <div key={r.id || i} className={`card text-sm ${onRow ? 'cursor-pointer' : ''}`} onClick={() => onRow?.(r)}
+            {...(onRow ? { tabIndex: 0, role: 'button', onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r) } } : {})}>
             {cols.map((c) => <div key={c.key} className="flex justify-between gap-3 py-0.5"><span className="text-charcoal/70">{c.label}</span><span className="font-bold text-right">{c.render ? c.render(r) : r[c.key] ?? '–'}</span></div>)}
+            {onRow && <div className="text-right font-bold text-deep pt-1">Detail ›</div>}
           </div>
         ))}
         {rows.length === 0 && <div className="card text-center text-charcoal/70 text-sm">{empty}</div>}

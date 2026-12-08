@@ -10,7 +10,7 @@ import Vouchers from './Vouchers.jsx'
 import Rating from './Rating.jsx'
 import Settings from './Settings.jsx'
 import AntiFraud from './AntiFraud.jsx'
-import { Toast, Icon } from './ui.jsx'
+import { Toast, Icon, useNarrow } from './ui.jsx'
 
 function Login({ onLogin }) {
   const [name, setName] = useState('')
@@ -52,6 +52,12 @@ export default function Admin() {
   const [meta, setMeta] = useState(FALLBACK_META)
   const [toast, setToast] = useState('')
   const navRef = useRef(null)
+  const narrow = useNarrow()
+  // Esc menutup jendela (modal) yang paling atas
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { const m = document.querySelectorAll('[data-modal]'); m[m.length - 1]?.click() } }
+    document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey)
+  }, [])
   const loc = useLocation()
   // Tab aktif selalu digulir ke dalam layar (di HP hanya sebagian menu yang muat)
   useEffect(() => {
@@ -80,26 +86,34 @@ export default function Admin() {
   // lead = boleh aksi operasional (Manager & CRM Lead); manager = akses penuh (kelola admin, job)
   const ctx = { user, meta, notify, privileged, lead: privileged, manager: user.role === 'Manager' }
 
+  // Tab aktif dihitung sendiri supaya /admin dan /admin/ sama-sama menyalakan Ringkasan
+  const here = loc.pathname.replace(/\/+$/, '')
+  const isOn = (p) => here === (p ? `/admin/${p}` : '/admin')
+  const actions = (
+    <>
+          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}><Icon name="bell" className="mr-1.5" />Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
+          <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan"><Icon name="eye" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
+          {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar"><Icon name="cart" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
+    </>
+  )
+
   return (
     <div className="min-h-screen bg-[#FAF7F7]">
       <header className="bg-brand text-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div><div className="text-[11px] font-bold uppercase">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
+          {/* Laptop: tombol aksi sejajar judul supaya header cukup dua baris */}
+          {!narrow && <div className="flex-1 flex items-center justify-end gap-2 text-xs font-bold">{actions}</div>}
           <div className="flex items-center gap-3 min-w-0">
             <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="truncate">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
             <button className="hbtn text-xs font-bold !bg-transparent border border-white/60 shrink-0" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button>
           </div>
         </div>
-        {/* Aksi akun: satu baris, area sentuh 44 px di HP; Keluar dipisah di ujung kanan */}
-        <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">
-          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}><Icon name="bell" className="mr-1.5" />Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
-          <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan"><Icon name="eye" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
-          {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar"><Icon name="cart" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
-        </div>
+        {narrow && <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">{actions}</div>}
         <div className="relative max-w-6xl mx-auto">
           <nav ref={navRef} className="px-2 flex gap-1 overflow-x-auto no-scrollbar" aria-label="Menu dashboard">
             {NAV.map(([p, label]) => (
-              <NavLink key={p} to={`/admin/${p}`} end={p === ''} className={({ isActive }) => `whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isActive ? 'bg-white text-brand' : 'text-white'}`}>{label}</NavLink>
+              <NavLink key={p} to={p ? `/admin/${p}` : '/admin'} aria-current={isOn(p) ? 'page' : undefined} className={`whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isOn(p) ? 'bg-white text-brand' : 'text-white'}`}>{label}</NavLink>
             ))}
             <span className="shrink-0 w-6 md:hidden" aria-hidden />
           </nav>
@@ -127,7 +141,7 @@ export default function Admin() {
         </Routes>
       </main>
       {showUpd && upd && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={closeUpdates}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={closeUpdates}>
           <div className="card w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4" role="dialog" aria-modal="true" aria-label="Pembaruan sistem" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between"><div className="font-extrabold text-lg">Pembaruan sistem</div><button className="btn-ghost min-h-[40px]" onClick={closeUpdates}>Tutup</button></div>
             {upd.items.map((e) => (

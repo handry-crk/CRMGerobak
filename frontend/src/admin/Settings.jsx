@@ -237,7 +237,7 @@ export default function Settings({ ctx }) {
       </div>
 
       {tempPin && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setTempPin(null)}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setTempPin(null)}>
           <div className="card w-full max-w-sm text-center space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="font-extrabold">PIN sementara untuk {tempPin.name}</div>
             <div className="text-4xl font-extrabold tracking-[0.3em] text-brand">{tempPin.pin}</div>
@@ -251,7 +251,7 @@ export default function Settings({ ctx }) {
       )}
 
       {u && (
-        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setU(null)}>
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setU(null)}>
           <form className="card w-full max-w-md space-y-3" onClick={(e) => e.stopPropagation()} onSubmit={saveUser}>
             <div className="font-extrabold">{u.id ? 'Edit admin' : 'Admin baru'}</div>
             <Field label="Nama"><input className="input" required value={u.name} onChange={(e) => setU({ ...u, name: e.target.value })} /></Field>
