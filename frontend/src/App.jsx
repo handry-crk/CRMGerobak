@@ -14,12 +14,14 @@ import Me from './pages/Me.jsx'
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 const Demo = lazy(() => import('./pages/Demo.jsx'))
 const Privasi = lazy(() => import('./pages/Privasi.jsx'))
+const PanduanCrew = lazy(() => import('./pages/PanduanCrew.jsx'))
 
 export default function App() {
   return (
     <Routes>
       <Route path="/s/:token" element={<Scan />} />
       <Route path="/saya" element={<Me />} />
+      <Route path="/panduan-crew" element={<Suspense fallback={null}><PanduanCrew /></Suspense>} />
       <Route path="/privasi" element={<Suspense fallback={null}><Privasi /></Suspense>} />
       <Route
         path="/admin/*"

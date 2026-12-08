@@ -189,6 +189,24 @@ async def main(base: str, chrome: str, shots: str):
             await ad.wait_for_selector("text=Campaign E2E-01")
         await step("Admin: terbitkan campaign voucher (segmen semua)", t_campaign())
 
+        async def t_guides():
+            await ad.click('a:has-text("Panduan")')
+            await ad.wait_for_selector("text=Daftar periksa pilot")
+            await ad.fill('input[aria-label="Cari di panduan"]', "gps")
+            await ad.wait_for_selector("text=Dua kali atau lebih")
+            assert await ad.locator("text=Setiap minggu").count() == 0
+            await ad.screenshot(path=f"{shots}/a_panduan_admin.png", full_page=True)
+            gp = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+            g = await gp.new_page()
+            g.on("pageerror", lambda e: errors.append("panduan: " + str(e)))
+            await g.goto(f"{base}/panduan-crew")  # tanpa login
+            await g.wait_for_selector("text=Lihat layar hijau di HP customer")
+            await g.click("text=Ganti HP atau stamp-nya hilang")
+            await g.wait_for_selector("text=nomor yang sama seperti saat daftar")
+            await g.screenshot(path=f"{shots}/g_panduan_crew.png", full_page=True)
+            await gp.close()
+        await step("Panduan: menu admin dengan pencarian, halaman crew terbuka tanpa login", t_guides())
+
         # ============ CUSTOMER ============
         cctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
                                          geolocation={"latitude": -6.9175, "longitude": 107.6098, "accuracy": 20}, permissions=["geolocation"])

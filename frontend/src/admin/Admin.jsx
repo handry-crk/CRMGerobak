@@ -39,8 +39,10 @@ function Login({ onLogin }) {
   )
 }
 
+import Panduan from './Panduan.jsx'
+
 const NAV = [
-  ['', 'Ringkasan'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'],
+  ['', 'Ringkasan'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'], ['panduan', 'Panduan'],
 ]
 
 export default function Admin() {
@@ -87,6 +89,7 @@ export default function Admin() {
           <Route path="rating" element={<Rating ctx={ctx} />} />
           <Route path="antifraud" element={<AntiFraud ctx={ctx} />} />
           <Route path="pengaturan" element={<Settings ctx={ctx} />} />
+          <Route path="panduan" element={<Panduan ctx={ctx} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>

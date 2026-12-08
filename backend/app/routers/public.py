@@ -198,6 +198,15 @@ async def delete_me(body: DeleteIn, request: Request, member: dict = Depends(cur
     return {"ok": True}
 
 
+@router.get("/program")
+async def program_info(db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Ringkasan program untuk halaman Panduan Crew (tanpa data pribadi maupun ambang anti-fraud)."""
+    s = await get_settings(db)
+    return {"stampsPerReward": s["stampsPerReward"], "rewardTitle": s["rewardTitle"], "welcomeVoucher": s["welcomeVoucher"],
+            "rewardRedeemAfterDays": s.get("rewardRedeemAfterDays", 0), "redeemCountdownSec": s.get("redeemCountdownSec", 180),
+            "locationCheck": s.get("geofenceMode", "tolak") == "tolak"}
+
+
 @router.get("/privacy")
 async def privacy_info(db: AsyncIOMotorDatabase = Depends(get_db)):
     from ..services.privacy import ERASED_KEEP_DAYS, IP_KEEP_DAYS, POLICY_VERSION
