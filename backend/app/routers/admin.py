@@ -76,7 +76,14 @@ async def login(body: LoginIn, request: Request, db: AsyncIOMotorDatabase = Depe
     ip = client_ip(request)
     enforce_rate(f"login:{ip}", 10, 60)        # tebak-tebakan PIN dari satu IP
     enforce_rate(f"loginh:{ip}", 60, 3600)
-    return await admin_login(db, body.name.strip(), body.pin.strip())
+    try:
+        return await admin_login(db, body.name.strip(), body.pin.strip())
+    except HTTPException as e:
+        # Jejak keamanan: login gagal dicatat dengan IP (tanpa PIN) agar percobaan tebak-tebakan terlihat di log
+        import logging
+        logging.getLogger("security").warning("login gagal status=%s nama=%r ip=%s xff_hops=%d", e.status_code, body.name.strip()[:40], ip,
+                                              len([x for x in (request.headers.get("x-forwarded-for") or "").split(",") if x.strip()]))
+        raise
 
 
 @router.post("/logout")
