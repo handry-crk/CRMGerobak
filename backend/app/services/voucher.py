@@ -32,8 +32,12 @@ def voucher_public(v: dict, settings: dict | None = None) -> dict:
         "isDiscount": v["type"] in ("balik_lagi", "campaign") and int(v.get("valueRp", 0)) > 0 and int(v.get("minSpendRp", 0)) > 0,
         "crewInstruction": (
             f"Kurangi total belanja Rp{format_rp(v.get('valueRp', 0))} (min. belanja Rp{format_rp(v['minSpendRp'])})"
-            if v.get("minSpendRp") else f"Berikan {v['title']}"
+            if v.get("minSpendRp") else f"Berikan {v.get('choice') or v['title']}"
         ),
+        # Hadiah dengan pilihan menu: customer memilih satu saat menukar
+        "options": v.get("options") or [],
+        "choice": v.get("choice"),
+        "tierStamps": v.get("tierStamps"),
     }
 
 
@@ -60,15 +64,18 @@ async def create_welcome_voucher(db: AsyncIOMotorDatabase, member_id: str, setti
     return doc
 
 
-async def create_reward_voucher(db: AsyncIOMotorDatabase, member_id: str, settings: dict) -> dict:
+async def create_reward_voucher(db: AsyncIOMotorDatabase, member_id: str, settings: dict, tier: dict | None = None) -> dict:
+    tier = tier or {"stamps": settings["stampsPerReward"], "title": settings["rewardTitle"], "options": [], "valueRp": settings["rewardValueRp"]}
     today = today_wib()
     valid_from = add_days(today, int(settings.get("rewardRedeemAfterDays", 0)))
     doc = {
         "_id": new_id("vch"),
         "memberId": member_id,
         "type": "stamp_reward",
-        "title": settings["rewardTitle"],
-        "valueRp": int(settings["rewardValueRp"]),
+        "title": tier["title"],
+        "valueRp": int(tier.get("valueRp") or 0),
+        "options": list(tier.get("options") or []),
+        "tierStamps": int(tier["stamps"]),
         "minSpendRp": 0,
         "validFrom": valid_from,
         "validTo": add_days(valid_from, int(settings["rewardVoucherValidDays"])),
@@ -136,7 +143,7 @@ class RedeemError(Exception):
 
 
 async def redeem_voucher(
-    db: AsyncIOMotorDatabase, member: dict, voucher_id: str, qr_token: str, settings: dict
+    db: AsyncIOMotorDatabase, member: dict, voucher_id: str, qr_token: str, settings: dict, choice: str | None = None
 ) -> dict:
     """Penukaran: voucher aktif + member sedang di gerobak (ada scan ≤ outletSessionMinutes lalu)."""
     voucher = await db.vouchers.find_one({"_id": voucher_id, "memberId": member["_id"]})
@@ -149,6 +156,13 @@ async def redeem_voucher(
         raise RedeemError("Voucher sudah lewat masa berlakunya.", "expired")
     if voucher["status"] == "scheduled" or voucher["validFrom"] > today:
         raise RedeemError(f"Voucher baru bisa dipakai mulai {format_tanggal(voucher['validFrom'])}.", "not_yet")
+
+    options = voucher.get("options") or []
+    choice = (choice or "").strip() or None
+    if options and choice not in options:
+        raise RedeemError("Pilih menunya dulu ya, Kak.", "need_choice")
+    if not options:
+        choice = None
 
     outlet = await db.outlets.find_one({"qrToken": qr_token, "active": True})
     if not outlet:
@@ -193,6 +207,7 @@ async def redeem_voucher(
                 "usedOutletName": outlet["name"],
                 "redeemCode": code,
                 "redeemExpiresAt": expires,
+                "choice": choice,
             }
         },
     )

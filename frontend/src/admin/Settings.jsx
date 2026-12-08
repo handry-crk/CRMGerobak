@@ -39,7 +39,8 @@ const NUM = ['stampsPerReward', 'rewardValueRp', 'maxStampsPerOutletPerDay', 'ma
 export default function Settings({ ctx }) {
   const [s, setS] = useState(null)
   const [base, setBase] = useState('')   // salinan pengaturan terakhir dari server
-  const fromServer = (v) => { setS(v); setBase(JSON.stringify(v)) }
+  // Pilihan menu diedit sebagai teks berkoma; server menerima teks maupun daftar
+  const fromServer = (raw) => { const v = { ...raw, rewardTiers: (raw.rewardTiers || []).map((t) => ({ ...t, options: (t.options || []).join(', ') })) }; setS(v); setBase(JSON.stringify(v)) }
   const [users, setUsers] = useState([])
   const [u, setU] = useState(null)
   const [audit, setAudit] = useState([])
@@ -49,7 +50,7 @@ export default function Settings({ ctx }) {
   const [myPin, setMyPin] = useState({ oldPin: '', newPin: '' })
 
   const load = () => {
-    if (!ctx.privileged) { setS({}); return }
+    if (!ctx.privileged) { setS({ rewardTiers: [] }); return }
     adminApi('/api/admin/settings').then(fromServer).catch((e) => ctx.notify(e.message))
     adminApi('/api/admin/users').then(setUsers).catch(() => {})
     adminApi('/api/admin/audit').then(setAudit).catch(() => {})
@@ -60,6 +61,7 @@ export default function Settings({ ctx }) {
     e.preventDefault()
     const body = { ...s }
     NUM.forEach((k) => (body[k] = Number(body[k])))
+    body.rewardTiers = s.rewardTiers.map((t) => ({ stamps: Number(t.stamps), title: t.title, options: t.options, valueRp: Number(t.valueRp || 0) }))
     body.welcomeVoucher = { ...s.welcomeVoucher, valueRp: Number(s.welcomeVoucher.valueRp), minSpendRp: Number(s.welcomeVoucher.minSpendRp), startAfterDays: Number(s.welcomeVoucher.startAfterDays), validDays: Number(s.welcomeVoucher.validDays) }
     try { fromServer(await adminApi('/api/admin/settings', { method: 'PUT', body })); ctx.notify('Pengaturan tersimpan') } catch (e) { ctx.notify(e.message) }
   }
@@ -115,6 +117,7 @@ export default function Settings({ ctx }) {
   const ro = !ctx.lead
   const dirty = !!base && JSON.stringify(s) !== base
   const set = (k) => (e) => setS({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const setTier = (i, k) => (e) => setS({ ...s, rewardTiers: s.rewardTiers.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)) })
   const setW = (k) => (e) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } })
 
   return (
@@ -131,11 +134,22 @@ export default function Settings({ ctx }) {
         </div>
       )}
       <form onSubmit={save} id="settings-form" className="card space-y-3">
-        <div className="font-extrabold">Program stamp</div>
+        <div className="font-extrabold">Tangga hadiah</div>
+        <p className="text-xs text-charcoal/70">Atur hadiah di tiap jumlah stamp dalam satu kartu. Tingkat terakhir menentukan panjang kartu; setelah itu kartu mulai lagi dari 0. Isi “Pilihan menu” (pisahkan dengan koma) bila customer boleh memilih, atau kosongkan.</p>
+        <div className="space-y-2">
+          {s.rewardTiers.map((t, i) => (
+            <div key={i} className="grid grid-cols-2 md:grid-cols-[90px_minmax(0,1.2fr)_minmax(0,1.6fr)_130px_auto] gap-2 items-end border border-line rounded-xl p-2 md:border-0 md:p-0">
+              <Field label={i === 0 ? 'Stamp ke-' : <span className="md:hidden">Stamp ke-</span>}><input className="input" inputMode="numeric" disabled={ro} aria-label={`Jumlah stamp tingkat ${i + 1}`} value={t.stamps} onChange={setTier(i, 'stamps')} /></Field>
+              <Field label={i === 0 ? 'Hadiah' : <span className="md:hidden">Hadiah</span>}><input className="input" disabled={ro} aria-label={`Hadiah tingkat ${i + 1}`} maxLength={60} value={t.title} onChange={setTier(i, 'title')} placeholder="Cimol Bojot kecil gratis" /></Field>
+              <div className="col-span-2 md:col-span-1"><Field label={i === 0 ? 'Pilihan menu (opsional)' : <span className="md:hidden">Pilihan menu (opsional)</span>}><input className="input" disabled={ro} aria-label={`Pilihan menu tingkat ${i + 1}`} value={t.options} onChange={setTier(i, 'options')} placeholder="Keju, Balado, Pedas" /></Field></div>
+              <Field label={i === 0 ? 'Nilai (Rp)' : <span className="md:hidden">Nilai (Rp)</span>}><RpInput disabled={ro} aria-label={`Nilai hadiah tingkat ${i + 1}`} value={t.valueRp} onChange={(v) => setS({ ...s, rewardTiers: s.rewardTiers.map((x, k) => (k === i ? { ...x, valueRp: v } : x)) })} /></Field>
+              {!ro && <button type="button" className="btn-ghost min-h-[44px] !text-brand" disabled={s.rewardTiers.length === 1} aria-label={`Hapus tingkat ${i + 1}`} onClick={() => setS({ ...s, rewardTiers: s.rewardTiers.filter((_, k) => k !== i) })}>Hapus</button>}
+            </div>
+          ))}
+        </div>
+        {!ro && s.rewardTiers.length < 6 && <button type="button" className="btn-ghost" onClick={() => setS({ ...s, rewardTiers: [...s.rewardTiers, { stamps: Number(s.rewardTiers[s.rewardTiers.length - 1].stamps || 0) + 2, title: '', options: '', valueRp: 0 }] })}>+ Tambah tingkat</button>}
+        <div className="font-extrabold pt-2">Program stamp</div>
         <div className="grid md:grid-cols-4 gap-3">
-          <Field label="Stamp per reward"><input className="input" disabled={ro} value={s.stampsPerReward} onChange={set('stampsPerReward')} /></Field>
-          <Field label="Judul reward"><input className="input" disabled={ro} value={s.rewardTitle} onChange={set('rewardTitle')} /></Field>
-          <Field label="Nilai reward (Rp)"><RpInput disabled={ro} value={s.rewardValueRp} onChange={(v) => setS({ ...s, rewardValueRp: v })} /></Field>
           <Field label="Voucher reward berlaku (hari)"><input className="input" disabled={ro} value={s.rewardVoucherValidDays} onChange={set('rewardVoucherValidDays')} /></Field>
         </div>
         <div className="font-extrabold pt-2">Anti-abuse</div>

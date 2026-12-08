@@ -24,7 +24,7 @@ const cfg = () => demoState.config?.settings || { stampsPerReward: 5, rewardTitl
 const outlet = () => {
   const s = cfg()
   return { id: 'demo', code: 'DEMO-01', name: 'Gerobak AA – Contoh', area: 'Bandung', city: 'Bandung', stampsPerReward: s.stampsPerReward, rewardTitle: s.rewardTitle,
-    promoCode: s.activePromoCode || null, promoQuestion: s.activePromoQuestion || null, feedbackPrompt: s.feedbackPrompt, redeemCountdownSec: s.redeemCountdownSec, welcomeVoucher: s.welcomeVoucher, locationCheck: (s.geofenceMode || 'tolak') === 'tolak' }
+    promoCode: s.activePromoCode || null, promoQuestion: s.activePromoQuestion || null, feedbackPrompt: s.feedbackPrompt, redeemCountdownSec: s.redeemCountdownSec, welcomeVoucher: s.welcomeVoucher, rewardTiers: s.rewardTiers || null, locationCheck: (s.geofenceMode || 'tolak') === 'tolak' }
 }
 
 function member(active, total, visits, extra = {}) {
@@ -35,7 +35,7 @@ function member(active, total, visits, extra = {}) {
 function voucher(id, type, status) {
   const s = cfg(); const w = s.welcomeVoucher
   const base = type === 'stamp_reward'
-    ? { title: s.rewardTitle, valueRp: s.rewardValueRp, minSpendRp: 0, validFrom: day(status === 'scheduled' ? 1 : 0), validTo: day(s.rewardVoucherValidDays), isDiscount: false, crewInstruction: `Berikan ${s.rewardTitle}`, description: '' }
+    ? { title: s.rewardTitle, valueRp: s.rewardValueRp, options: (s.rewardTiers || []).slice(-1)[0]?.options || [], minSpendRp: 0, validFrom: day(status === 'scheduled' ? 1 : 0), validTo: day(s.rewardVoucherValidDays), isDiscount: false, crewInstruction: `Berikan ${s.rewardTitle}`, description: '' }
     : { title: `Voucher Balik Lagi: ${w.title}`, valueRp: w.valueRp, minSpendRp: w.minSpendRp, validFrom: day(status === 'scheduled' ? w.startAfterDays : -1), validTo: day((status === 'scheduled' ? w.startAfterDays : -1) + w.validDays),
       isDiscount: w.minSpendRp > 0, crewInstruction: w.minSpendRp ? `Kurangi total belanja Rp${rp(w.valueRp)} (min. belanja Rp${rp(w.minSpendRp)})` : `Berikan ${w.title}`, description: w.minSpendRp ? `Min. belanja Rp${rp(w.minSpendRp)}` : '' }
   const used = mem.used[id]
@@ -80,11 +80,12 @@ export async function demoApi(path, { method, body } = {}) {
   if (path === '/api/profile') { if (body?.name) mem.name = body.name; return { ok: true, member: member(2, 2, 2) } }
   if (/^\/api\/voucher\/.+\/redeem$/.test(path)) {
     const id = path.split('/')[3]; mem.used[id] = new Date().toISOString()
-    return voucher(id, id === 'vch_demo_r' ? 'stamp_reward' : 'balik_lagi', 'active')
+    const used = voucher(id, id === 'vch_demo_r' ? 'stamp_reward' : 'balik_lagi', 'active')
+    return body?.choice ? { ...used, choice: body.choice, crewInstruction: `Berikan ${body.choice}` } : used
   }
   if (path === '/api/me') {
     const s = cfg(); const a = Math.min(3, s.stampsPerReward - 1)
-    return { member: member(a, s.stampsPerReward + a, s.stampsPerReward + a, { rewardsEarned: 1 }), stampsPerReward: s.stampsPerReward, rewardTitle: s.rewardTitle,
+    return { member: member(a, s.stampsPerReward + a, s.stampsPerReward + a, { rewardsEarned: 1 }), stampsPerReward: s.stampsPerReward, rewardTitle: s.rewardTitle, rewardTiers: s.rewardTiers || null,
       vouchers: [voucher('vch_demo_r', 'stamp_reward', 'active'), voucher('vch_demo_w', 'balik_lagi', 'scheduled')],
       history: [0, -2, -5, -9].map((d, i) => ({ at: new Date(Date.now() + d * 86400000).toISOString(), day: day(d), outletName: ['Gerobak AA – Contoh', 'Gerobak AA – Braga', 'Gerobak AA – Dago', 'Gerobak AA – Braga'][i] })),
       sources: demoState.config?.meta?.sources || [], pendingReview: { stampId: 'stp_demo_prev', outletName: 'Gerobak AA – Contoh', day: day(0), whenText: 'tadi', needTaste: true, needService: true } }

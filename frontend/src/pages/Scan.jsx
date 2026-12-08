@@ -159,7 +159,7 @@ export default function Scan() {
       <main className="cust">
         <Header title={outlet?.name || 'Gerobak AA'} subtitle={outlet?.area} />
         <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName locationNote={!!outlet?.locationCheck}
-          sub={`${outlet?.stampsPerReward || 5} stamp = ${outlet?.rewardTitle || 'Cimol Bojot kecil gratis'}.`} />
+          sub={(outlet?.rewardTiers?.length ? outlet.rewardTiers : [{ stamps: outlet?.stampsPerReward || 5, title: outlet?.rewardTitle || 'Cimol Bojot kecil gratis' }]).map((t) => `${t.stamps} stamp = ${t.title}`).join(' · ') + '.'} />
         <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="tap-link" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
       </main>
     )
@@ -180,8 +180,8 @@ export default function Scan() {
       <Header title={outlet.name} subtitle={outlet.area} />
 
       <section className="px-4 pt-3 text-center">
-        <MemberCard member={res.member} active={res.rewardIssued ? res.stampsPerReward : res.stampsActive} total={res.stampsPerReward}
-          rewardTitle={outlet.rewardTitle} justStamped={res.granted} celebrate={res.rewardIssued} />
+        <MemberCard member={res.member} tiers={res.rewardTiers || outlet.rewardTiers} active={(res.cardFull ?? (res.rewardIssued && res.stampsActive === 0)) ? res.stampsPerReward : res.stampsActive} total={res.stampsPerReward}
+          rewardTitle={outlet.rewardTitle} justStamped={res.granted} celebrate={res.cardFull ?? res.rewardIssued} />
         <h1 className="mt-5 text-2xl font-extrabold leading-tight">{res.headline}</h1>
         {LOCATION_REASONS.includes(res.reason) && (
           <div className="card border-brand mt-4 text-left">

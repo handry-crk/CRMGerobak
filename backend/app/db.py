@@ -16,6 +16,9 @@ DEFAULT_SETTINGS: dict = {
     "stampsPerReward": 5,
     "rewardTitle": "Cimol Bojot kecil gratis",
     "rewardValueRp": 6000,
+    # Tangga hadiah dalam satu kartu: [{stamps, title, options[], valueRp}]. Kosong = satu hadiah di stamp terakhir
+    # (stampsPerReward/rewardTitle/rewardValueRp). Tingkat terakhir = panjang kartu; setelah itu kartu mulai lagi dari 0.
+    "rewardTiers": [],
     "maxStampsPerOutletPerDay": 1,
     "maxStampsPerDay": 2,
     "minMinutesBetweenStamps": 20,
@@ -143,10 +146,31 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.outlet_transactions.create_index([("outletId", 1), ("day", 1)], unique=True)
 
 
+def reward_tiers(settings: dict) -> list[dict]:
+    """Tangga hadiah yang berlaku, urut naik. Selalu minimal satu tingkat."""
+    tiers = []
+    for t in settings.get("rewardTiers") or []:
+        try:
+            tiers.append({"stamps": int(t["stamps"]), "title": str(t["title"]).strip(),
+                          "options": [str(o).strip() for o in (t.get("options") or []) if str(o).strip()],
+                          "valueRp": int(t.get("valueRp") or 0)})
+        except (KeyError, TypeError, ValueError):
+            continue
+    tiers = sorted((t for t in tiers if t["stamps"] >= 1 and t["title"]), key=lambda t: t["stamps"])
+    if not tiers:
+        tiers = [{"stamps": int(settings.get("stampsPerReward", 5)), "title": settings.get("rewardTitle", ""),
+                  "options": [], "valueRp": int(settings.get("rewardValueRp", 0) or 0)}]
+    return tiers
+
+
 async def get_settings(db: AsyncIOMotorDatabase) -> dict:
     doc = await db.settings.find_one({"_id": "main"})
     merged = {**DEFAULT_SETTINGS, **(doc or {})}
     merged["welcomeVoucher"] = {**DEFAULT_SETTINGS["welcomeVoucher"], **(merged.get("welcomeVoucher") or {})}
+    # Tingkat terakhir menentukan panjang kartu & hadiah utama, supaya seluruh sistem membaca satu sumber
+    tiers = reward_tiers(merged)
+    merged["rewardTiers"] = tiers
+    merged["stampsPerReward"], merged["rewardTitle"], merged["rewardValueRp"] = tiers[-1]["stamps"], tiers[-1]["title"], tiers[-1]["valueRp"]
     return merged
 
 
@@ -198,9 +222,11 @@ SPEC_PROGRAM = {
     "maxRedemptionsPerOutletPerDay": 10,
     "minMinutesBetweenStamps": 20,
     "maxStampsPerDay": 2,
+    "rewardTiers": [],
 }
 
 SETTING_LABELS = {
+    "rewardTiers": "Tangga hadiah",
     "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
     "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar setelah (hari)",
     "maxRedemptionsPerOutletPerDay": "Kuota penukaran/gerobak/hari", "maxStampsPerOutletPerDay": "Maks. stamp/outlet/hari",
@@ -219,7 +245,9 @@ def program_status(settings: dict) -> dict:
     """Kalimat program + daftar penyimpangan dari program resmi."""
     from .utils import format_rp
     wv = settings.get("welcomeVoucher", {})
-    text = (f"{settings['stampsPerReward']} stamp = {settings['rewardTitle']} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
+    tiers = reward_tiers(settings)
+    ladder = " · ".join(f"{t['stamps']} stamp = {t['title']}" + (f" (pilih: {', '.join(t['options'])})" if t["options"] else "") for t in tiers)
+    text = (f"{ladder} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
             + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", mulai {wv.get('startAfterDays')} hari setelah daftar, berlaku {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
             + f" · kuota tukar {settings.get('maxRedemptionsPerOutletPerDay', 0) or '∞'}/gerobak/hari")
     deviations = []
@@ -227,6 +255,8 @@ def program_status(settings: dict) -> dict:
         if actual != expected:
             deviations.append({"key": key, "label": SETTING_LABELS.get(key, key), "expected": expected, "actual": actual})
     for k, v in SPEC_PROGRAM.items():
+        if k == "rewardTiers":
+            continue  # tingkat tambahan boleh; yang dicek hanya hadiah utama (stamp terakhir)
         if k == "welcomeVoucher":
             for wk, wvv in v.items():
                 chk(f"welcomeVoucher.{wk}", wvv, wv.get(wk))

@@ -78,7 +78,7 @@ export default function Me() {
     <main className="cust">
       <Header title={member.name ? `Hai, ${member.name}!` : 'Stamp Bojot'} subtitle={member.maskedPhone} />
       <section className="px-4 pt-3 text-center">
-        <MemberCard member={member} active={member.stampsActive} total={stampsPerReward} rewardTitle={rewardTitle} editable
+        <MemberCard member={member} tiers={data.rewardTiers} active={member.stampsActive} total={stampsPerReward} rewardTitle={rewardTitle} editable
           onNameSaved={(m) => setData((d) => ({ ...d, member: { ...d.member, ...m } }))} />
         <div className="text-xs text-charcoal/60 mt-3">Ketuk kartu untuk lihat & ubah data diri · {member.visits} kunjungan</div>
       </section>

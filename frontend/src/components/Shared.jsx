@@ -53,6 +53,7 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
       </div>
       {v.status === 'active' && (
         <div className="mt-3">
+          {v.options?.length > 0 && <div className="text-xs text-charcoal/80 mb-2">Bebas pilih satu: <b>{v.options.join(' · ')}</b></div>}
           {v.isDiscount && <div className="text-xs text-deep font-bold mb-2">Tunjukkan ke crew <u>sebelum bayar</u> ya, Kak.</div>}
           <button className="btn-primary w-full" disabled={!canRedeem} onClick={() => onRedeem(v)}>Tukar sekarang di gerobak</button>
           {!canRedeem && <div className="text-xs text-center mt-2 text-charcoal/70">{hint || 'Scan QR gerobak dulu ya, Kak.'}</div>}
@@ -71,6 +72,8 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
   const [data, setData] = useState(null)
   const [left, setLeft] = useState(countdownSec)
   const [clock, setClock] = useState('')
+  const [choice, setChoice] = useState('')   // pilihan menu untuk hadiah yang punya pilihan
+  const needChoice = voucher.options?.length > 0
 
   useEffect(() => {
     if (step !== 'green') return
@@ -89,7 +92,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
   async function doRedeem() {
     setStep('busy')
     try {
-      const d = await api(`/api/voucher/${voucher.id}/redeem`, { method: 'POST', body: { qrToken } })
+      const d = await api(`/api/voucher/${voucher.id}/redeem`, { method: 'POST', body: { qrToken, ...(needChoice ? { choice } : {}) } })
       setData(d)
       onUsed?.(d)
       setStep('green')
@@ -105,10 +108,18 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
         <div className="cust-sheet bg-white rounded-t-3xl p-5" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
           <div className="font-extrabold text-lg">{voucher.title}</div>
           <p className="mt-2 text-sm">{voucher.isDiscount ? 'Pakai sebelum bayar: ' : ''}Tunjukkan layar ini ke crew, lalu tekan <b>Tukar</b>. Voucher hangus setelah ditekan, ya.</p>
+          {needChoice && (
+            <div className="mt-4" role="radiogroup" aria-label="Pilih menu">
+              <div className="text-sm font-bold">Mau yang mana, Kak?</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {voucher.options.map((o) => <button type="button" key={o} role="radio" aria-checked={choice === o} className={`chip min-h-[44px] px-4 ${choice === o ? 'chip-on' : ''}`} onClick={() => setChoice(o)}>{o}</button>)}
+              </div>
+            </div>
+          )}
           {step === 'error' && <div className="mt-3 text-sm text-brand font-bold">{err}</div>}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button className="btn-ghost" onClick={onClose}>Nanti dulu</button>
-            <button className="btn-primary" disabled={step === 'busy'} onClick={doRedeem}>{step === 'busy' ? 'Sebentar…' : 'Tukar'}</button>
+            <button className="btn-primary" disabled={step === 'busy' || (needChoice && !choice)} onClick={doRedeem}>{step === 'busy' ? 'Sebentar…' : 'Tukar'}</button>
           </div>
         </div>
       </div>
@@ -123,7 +134,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
       <div className="flex-1 flex flex-col items-center justify-center px-6 text-center min-h-0">
         <div className="text-sm font-bold uppercase tracking-widest opacity-90">{green ? 'Voucher ditukar' : 'Sudah ditukar'}</div>
         <div className="mt-3 text-[clamp(26px,8.5vw,36px)] font-extrabold leading-tight">{voucher.title}</div>
-        {voucher.crewInstruction && <div className={`mt-3 inline-block rounded-xl px-4 py-2 text-base font-bold ${green ? 'bg-cream/20' : 'bg-charcoal/10'}`}>Crew: {voucher.crewInstruction}</div>}
+        {(data?.crewInstruction || voucher.crewInstruction) && <div className={`mt-3 inline-block rounded-xl px-4 py-2 text-base font-bold ${green ? 'bg-cream/20' : 'bg-charcoal/10'}`}>Crew: {data?.crewInstruction || voucher.crewInstruction}</div>}
         <div className="mt-5 text-lg font-bold">{outletName || data?.usedOutletName}</div>
         {green ? (
           <>

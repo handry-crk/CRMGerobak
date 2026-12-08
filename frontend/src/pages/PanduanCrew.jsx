@@ -22,6 +22,8 @@ export default function PanduanCrew() {
   const per = p?.stampsPerReward || 5
   const reward = p?.rewardTitle || 'Cimol Bojot kecil gratis'
   const w = p?.welcomeVoucher
+  const tiers = p?.rewardTiers?.length ? p.rewardTiers : [{ stamps: per, title: reward, options: [] }]
+  const ladder = tiers.map((t) => `${t.stamps} stamp = ${t.title}`).join(', ')
   const sec = p?.redeemCountdownSec || 180
   return (
     <main className="cust">
@@ -29,12 +31,12 @@ export default function PanduanCrew() {
       <div className="px-4 pt-2 space-y-6">
         <div className="card bg-tint/40 border-brand">
           <div className="font-extrabold">Intinya</div>
-          <p className="text-sm mt-1">Customer scan QR di gerobak pakai HP-nya sendiri. {per} stamp = <b>{reward}</b>. Tugas crew cuma tiga: <b>ajak scan, lihat layar merah, catat hadiah yang keluar</b>. Crew tidak perlu aplikasi dan tidak perlu memegang HP customer.</p>
+          <p className="text-sm mt-1">Customer scan QR di gerobak pakai HP-nya sendiri. <b>{ladder}</b>. Tugas crew cuma tiga: <b>ajak scan, lihat layar merah, catat hadiah yang keluar</b>. Crew tidak perlu aplikasi dan tidak perlu memegang HP customer.</p>
         </div>
 
         <section className="space-y-4">
           <h2 className="font-extrabold text-lg">Saat customer beli</h2>
-          <Step n="1" title="Ajak scan sambil menyiapkan pesanan">“Kak, scan QR ini ya, {per} stamp dapet {reward}.” Cukup sekali, jangan memaksa.</Step>
+          <Step n="1" title="Ajak scan sambil menyiapkan pesanan">“Kak, scan QR ini ya, {tiers[0].stamps} stamp udah dapet {tiers[0].title}.” Cukup sekali, jangan memaksa.</Step>
           <Step n="2" title="Customer scan sendiri">Kamera HP diarahkan ke stiker QR. Customer baru isi nama panggilan dan nomor WhatsApp, sekitar 10 detik. Customer lama langsung dapat stamp.</Step>
           <Step n="3" title="Lanjut melayani seperti biasa">Tidak ada yang perlu crew cek untuk stamp. Antrean jangan sampai tertahan.</Step>
         </section>
@@ -62,7 +64,8 @@ export default function PanduanCrew() {
         <section>
           <h2 className="font-extrabold text-lg">Voucher yang ada</h2>
           <div className="card mt-2 text-sm space-y-2">
-            <div><b>{reward}</b>: setelah {per} stamp.{p?.rewardRedeemAfterDays > 0 ? ` Baru bisa ditukar ${p.rewardRedeemAfterDays === 1 ? 'besok harinya' : `${p.rewardRedeemAfterDays} hari kemudian`}, bukan di hari stamp terakhir.` : ''}</div>
+            {tiers.map((t) => <div key={t.stamps}><b>{t.title}</b>: di stamp ke-{t.stamps}.{t.options?.length ? ` Customer memilih satu di HP-nya (${t.options.join(', ')}); pilihannya tertulis di baris “Crew: …”.` : ''}</div>)}
+            {p?.rewardRedeemAfterDays > 0 && <div>Hadiah stamp baru bisa ditukar {p.rewardRedeemAfterDays === 1 ? 'besok harinya' : `${p.rewardRedeemAfterDays} hari kemudian`}, bukan di hari stamp-nya masuk.</div>}
             {w?.enabled && <div><b>Balik Lagi ({w.title})</b>: untuk member baru, potongan Rp{fmtRp(w.valueRp)}{w.minSpendRp > 0 ? ` dengan belanja minimal Rp${fmtRp(w.minSpendRp)}` : ''}. Aktif {w.startAfterDays} hari setelah daftar, berlaku {w.validDays} hari.</div>}
             <div className="text-charcoal/70">Voucher lain dari kantor (campaign) muncul dengan cara yang sama: ikuti baris “Crew: …” di layar merah.</div>
           </div>

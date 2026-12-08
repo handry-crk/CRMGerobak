@@ -51,6 +51,7 @@ class ProfileIn(BaseModel):
 
 class RedeemIn(BaseModel):
     qrToken: str
+    choice: str | None = Field(default=None, max_length=60)  # pilihan menu untuk hadiah yang punya pilihan
 
 
 class SwitchIn(BaseModel):
@@ -149,7 +150,7 @@ async def post_profile(body: ProfileIn, member: dict = Depends(current_member), 
 async def post_redeem(voucher_id: str, body: RedeemIn, member: dict = Depends(current_member), db: AsyncIOMotorDatabase = Depends(get_db)):
     settings = await get_settings(db)
     try:
-        return await redeem_voucher(db, member, voucher_id, body.qrToken, settings)
+        return await redeem_voucher(db, member, voucher_id, body.qrToken, settings, body.choice)
     except RedeemError as e:
         raise HTTPException(409, {"code": e.code, "message": e.message})
 
@@ -167,6 +168,7 @@ async def get_me(member: dict = Depends(current_member), db: AsyncIOMotorDatabas
         "member": member_public(member),
         "stampsPerReward": settings["stampsPerReward"],
         "rewardTitle": settings["rewardTitle"],
+        "rewardTiers": settings["rewardTiers"],
         "vouchers": vouchers,
         "history": history,
         "sources": list(SOURCES),
@@ -202,7 +204,7 @@ async def delete_me(body: DeleteIn, request: Request, member: dict = Depends(cur
 async def program_info(db: AsyncIOMotorDatabase = Depends(get_db)):
     """Ringkasan program untuk halaman Panduan Crew (tanpa data pribadi maupun ambang anti-fraud)."""
     s = await get_settings(db)
-    return {"stampsPerReward": s["stampsPerReward"], "rewardTitle": s["rewardTitle"], "welcomeVoucher": s["welcomeVoucher"],
+    return {"stampsPerReward": s["stampsPerReward"], "rewardTitle": s["rewardTitle"], "rewardTiers": s["rewardTiers"], "welcomeVoucher": s["welcomeVoucher"],
             "rewardRedeemAfterDays": s.get("rewardRedeemAfterDays", 0), "redeemCountdownSec": s.get("redeemCountdownSec", 180),
             "locationCheck": s.get("geofenceMode", "tolak") == "tolak"}
 

@@ -156,7 +156,7 @@ async def main(base: str, chrome: str, shots: str):
             await ad.wait_for_selector("text=Program aktif")
             await ad.click('a:has-text("Pengaturan")')
             await ad.wait_for_selector("text=Program aktif")
-            await ad.fill('label:has-text("Stamp per reward") input', "2")
+            await ad.fill('input[aria-label="Jumlah stamp tingkat 1"]', "2")
             await ad.click('button:has-text("Simpan pengaturan")')
             await ad.wait_for_selector("text=Berbeda dari program resmi")
             ad.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
@@ -506,6 +506,41 @@ async def main(base: str, chrome: str, shots: str):
             r = await api.get("/api/admin/export/members.csv?full=1", headers=H)
             assert "081234567890" in r.text
         await step("Privasi: ekspor member default disamarkan, nomor lengkap hanya bila diminta Manager", t_export_buttons())
+
+        # ============ TANGGA HADIAH ============
+        async def t_tiers():
+            r = await api.put("/api/admin/settings", headers=H, json={"feedbackRequired": False, "rewardRedeemAfterDays": 0, "minMinutesBetweenStamps": 0, "rewardTiers": [
+                {"stamps": 2, "title": "Topping gratis", "options": ["Keju", "Balado", "Pedas"], "valueRp": 2000},
+                {"stamps": 5, "title": "Cimol Bojot kecil gratis", "options": [], "valueRp": 6000}]})
+            assert r.status_code == 200, r.text
+            fresh = (await api.get("/api/admin/outlets", headers=H)).json()
+            qa = next(o for o in fresh if o["code"] == "BDG-BRG-01")["qrToken"]; qb = next(o for o in fresh if o["code"] == "BDG-BRG-02")["qrToken"]
+            tctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, geolocation={"latitude": -6.9175, "longitude": 107.6098, "accuracy": 20}, permissions=["geolocation"])
+            tp = await tctx.new_page()
+            tp.on("pageerror", lambda e: errors.append("tangga: " + str(e)))
+            await tp.goto(f"{base}/s/{qa}")
+            await tp.wait_for_selector("text=2 stamp = Topping gratis · 5 stamp = Cimol Bojot kecil gratis")
+            await tp.fill("#name", "Lala"); await tp.fill("#phone", "081200005555")
+            await tp.click('button:has-text("Ambil stamp")')
+            await tp.wait_for_selector("text=Stamp pertama dapet")
+            await expect(tp.locator("text=1 stamp lagi").first).to_be_visible()
+            await tp.screenshot(path=f"{shots}/t01_kartu_tangga.png", full_page=True)
+            await tp.goto(f"{base}/s/{qb}")
+            await tp.wait_for_selector("text=Stamp ke-2 dapet hadiah, Kak: Topping gratis!")
+            await expect(tp.locator("text=Bebas pilih satu").first).to_be_visible()
+            await tp.screenshot(path=f"{shots}/t02_hadiah_tingkat.png", full_page=True)
+            await tp.locator('div.card:has-text("Topping gratis") button:has-text("Tukar sekarang di gerobak")').click()
+            await tp.wait_for_selector("text=Mau yang mana, Kak?")
+            assert await tp.locator('button:text-is("Tukar")').is_disabled()
+            await tp.click('button[role=radio]:has-text("Balado")')
+            await tp.screenshot(path=f"{shots}/t03_pilih_menu.png")
+            await tp.click('button:text-is("Tukar")')
+            await tp.wait_for_selector("text=Crew: Berikan Balado")
+            await tp.screenshot(path=f"{shots}/t04_layar_tukar_pilihan.png")
+            await tctx.close()
+            r = await api.post("/api/admin/settings/restore-program", headers=H)
+            assert len(r.json()["rewardTiers"]) == 1
+        await step("Tangga hadiah: hadiah di stamp ke-2 dengan pilihan menu, pilihan tampil untuk crew", t_tiers())
 
         async def t_area_role():
             await admin_logout()

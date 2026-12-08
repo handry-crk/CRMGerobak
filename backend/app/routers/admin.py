@@ -125,7 +125,7 @@ async def preview_config(user: dict = Depends(current_admin), db: AsyncIOMotorDa
     from ..db import FEEDBACK_TAGS, PRODUCT_TAGS, PRODUCT_TAGS_BY_GROUP, SERVICE_TAGS, SERVICE_TAGS_BY_GROUP, SOURCES
     s = await get_settings(db)
     return {
-        "settings": {k: s[k] for k in ("stampsPerReward", "rewardTitle", "rewardValueRp", "welcomeVoucher", "rewardRedeemAfterDays",
+        "settings": {k: s[k] for k in ("stampsPerReward", "rewardTitle", "rewardValueRp", "rewardTiers", "welcomeVoucher", "rewardRedeemAfterDays",
                                        "rewardVoucherValidDays", "redeemCountdownSec", "feedbackPrompt", "feedbackRequired",
                                        "activePromoCode", "activePromoQuestion")},
         "meta": {"sources": list(SOURCES), "feedbackTags": list(FEEDBACK_TAGS), "productTags": list(PRODUCT_TAGS), "serviceTags": list(SERVICE_TAGS),
@@ -689,7 +689,59 @@ def _flatten(d: dict, prefix: str = "") -> dict:
     return out
 
 
+def _tiers_text(tiers) -> str:
+    return " | ".join(f"{t['stamps']}: {t['title']}" + (f" ({'/'.join(t['options'])})" if t.get("options") else "") for t in tiers or [])
+
+
+def _tiers_update(body: dict, current: dict) -> dict:
+    """Validasi & simpan tangga hadiah. Tingkat terakhir = panjang kartu; kolom lama ikut disamakan."""
+    if "rewardTiers" in body:
+        raw = body.get("rewardTiers") or []
+        if not isinstance(raw, list) or not raw:
+            raise HTTPException(422, {"code": "bad_tiers", "message": "Minimal satu tingkat hadiah."})
+        if len(raw) > 6:
+            raise HTTPException(422, {"code": "bad_tiers", "message": "Maksimal 6 tingkat hadiah."})
+        tiers = []
+        for t in raw:
+            try:
+                st, title, val = int(t.get("stamps")), str(t.get("title") or "").strip()[:60], int(t.get("valueRp") or 0)
+            except (TypeError, ValueError, AttributeError):
+                raise HTTPException(422, {"code": "bad_tiers", "message": "Jumlah stamp dan nilai hadiah harus angka."})
+            opts = t.get("options") or []
+            if isinstance(opts, str):
+                opts = opts.split(",")
+            opts = list(dict.fromkeys(str(o).strip()[:40] for o in opts if str(o).strip()))[:6]
+            if st < 1 or st > 12:
+                raise HTTPException(422, {"code": "bad_tiers", "message": "Jumlah stamp per tingkat harus 1–12."})
+            if not title:
+                raise HTTPException(422, {"code": "bad_tiers", "message": "Nama hadiah tiap tingkat wajib diisi."})
+            if val < 0:
+                raise HTTPException(422, {"code": "bad_tiers", "message": "Nilai hadiah tidak boleh negatif."})
+            if len(opts) == 1:
+                raise HTTPException(422, {"code": "bad_tiers", "message": f"Pilihan menu di stamp ke-{st} minimal 2 (atau kosongkan)."})
+            tiers.append({"stamps": st, "title": title, "options": opts, "valueRp": val})
+        tiers.sort(key=lambda t: t["stamps"])
+        if len({t["stamps"] for t in tiers}) != len(tiers):
+            raise HTTPException(422, {"code": "bad_tiers", "message": "Dua tingkat tidak boleh di jumlah stamp yang sama."})
+    elif any(k in body for k in ("stampsPerReward", "rewardTitle", "rewardValueRp")):
+        # Cara lama (hanya hadiah utama): ubah tingkat terakhir, buang tingkat yang melewati panjang kartu baru
+        try:
+            per = int(body.get("stampsPerReward", current["stampsPerReward"]))
+            val = int(body.get("rewardValueRp", current["rewardValueRp"]) or 0)
+        except (TypeError, ValueError):
+            raise HTTPException(422, {"code": "bad_value", "message": "stampsPerReward dan rewardValueRp harus angka."})
+        last = {"stamps": per, "title": str(body.get("rewardTitle", current["rewardTitle"])).strip(), "options": current["rewardTiers"][-1].get("options", []), "valueRp": val}
+        tiers = [t for t in current["rewardTiers"][:-1] if t["stamps"] < per] + [last]
+    else:
+        return {}
+    if tiers[-1]["stamps"] < 2:
+        raise HTTPException(422, {"code": "bad_value", "message": "stampsPerReward minimal 2."})
+    return {"rewardTiers": tiers if len(tiers) > 1 or tiers[0]["options"] else [],
+            "stampsPerReward": tiers[-1]["stamps"], "rewardTitle": tiers[-1]["title"], "rewardValueRp": tiers[-1]["valueRp"]}
+
+
 def _settings_diff(before: dict, after: dict) -> list[dict]:
+    before, after = {**before, "rewardTiers": _tiers_text(before.get("rewardTiers"))}, {**after, "rewardTiers": _tiers_text(after.get("rewardTiers"))}
     b, a = _flatten(before), _flatten(after)
     return [{"key": k, "label": SETTING_LABELS.get(k, k), "from": b.get(k), "to": a.get(k)} for k in a if b.get(k) != a.get(k)]
 
@@ -707,6 +759,7 @@ async def write_settings(body: dict, user: dict = Depends(LEAD), db: AsyncIOMoto
                 upd[k] = int(upd[k])
             except (TypeError, ValueError):
                 raise HTTPException(422, {"code": "bad_value", "message": f"{k} harus angka."})
+    upd.update(_tiers_update(body, await get_settings(db)))
     if upd.get("geofenceMode", "tolak") not in ("tolak", "tandai"):
         raise HTTPException(422, {"code": "bad_value", "message": "geofenceMode harus 'tolak' atau 'tandai'."})
     for k in ("noLocationStampsPer7d", "retentionInactiveMonths", "geofenceM"):

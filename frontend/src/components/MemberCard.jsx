@@ -39,14 +39,18 @@ function Gift({ className = '' }) {
  * - Belakang (tap untuk balik): data diri; nama bisa diubah bila `editable`.
  * justStamped=true → cap terakhir mendarat dengan animasi + cincin tinta.
  */
-export default function MemberCard({ member, active, total, rewardTitle, justStamped = false, celebrate = false, editable = false, onNameSaved }) {
+export default function MemberCard({ member, active, total, rewardTitle, tiers, justStamped = false, celebrate = false, editable = false, onNameSaved }) {
   const [flipped, setFlipped] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(member.name || '')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const count = useCountUp(active, justStamped && active > 0)
-  const left = Math.max(0, total - active)
+  // Tangga hadiah: tiap tingkat ditandai ikon kado di slotnya; teks bawah menunjuk hadiah berikutnya
+  const ladder = tiers?.length ? tiers : [{ stamps: total, title: rewardTitle }]
+  const giftAt = new Set(ladder.map((t) => t.stamps))
+  const next = ladder.find((t) => t.stamps > active) || ladder[ladder.length - 1]
+  const left = Math.max(0, next.stamps - active)
 
   async function saveName(e) {
     e.preventDefault(); e.stopPropagation()
@@ -107,7 +111,7 @@ export default function MemberCard({ member, active, total, rewardTitle, justSta
               {Array.from({ length: total }).map((_, i) => {
                 const filled = i < active
                 const newest = justStamped && i === active - 1
-                const last = i === total - 1
+                const last = giftAt.has(i + 1)
                 return (
                   <div key={i} className={`slot ${last && !filled ? 'slot-gift' : ''}`}>
                     {filled ? (
@@ -123,7 +127,7 @@ export default function MemberCard({ member, active, total, rewardTitle, justSta
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
               <span className="text-[13px] font-bold text-left leading-snug">
-                {left === 0 ? <>Penuh! <span className="text-brand">{rewardTitle}</span></> : <>{left} stamp lagi <span className="text-charcoal/50">→</span> <span className="text-brand">{rewardTitle}</span></>}
+                {left === 0 ? <>Penuh! <span className="text-brand">{next.title}</span></> : <>{left} stamp lagi <span className="text-charcoal/50">→</span> <span className="text-brand">{next.title}</span></>}
               </span>
               <span className="mcard-more">Data diri ›</span>
             </div>

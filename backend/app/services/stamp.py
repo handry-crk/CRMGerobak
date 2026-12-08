@@ -50,6 +50,11 @@ async def outlet_by_token(db: AsyncIOMotorDatabase, qr_token: str) -> dict:
     raise StampError("QR tidak dikenal.", "qr_unknown", 404)
 
 
+def reward_tiers_of(settings: dict) -> list[dict]:
+    from ..db import reward_tiers
+    return reward_tiers(settings)
+
+
 def outlet_public(o: dict, settings: dict) -> dict:
     return {
         "id": o["_id"],
@@ -59,6 +64,7 @@ def outlet_public(o: dict, settings: dict) -> dict:
         "city": o.get("city"),
         "stampsPerReward": settings["stampsPerReward"],
         "rewardTitle": settings["rewardTitle"],
+        "rewardTiers": reward_tiers_of(settings),
         "promoCode": settings.get("activePromoCode") or None,
         "promoQuestion": settings.get("activePromoQuestion") or None,
         "feedbackPrompt": settings.get("feedbackPrompt", True),
@@ -338,16 +344,23 @@ async def process_stamp(
     reward = None
     # Scan yang ditolak karena lokasi bukan kunjungan
     update: dict = {"$set": {} if reason in ("jauh", "need_location", "lokasi_tidak_wajar") else {"lastVisitAt": iso(now), "lastOutletId": outlet["_id"]}}
+    tier_hit = None
     if granted:
         stamps_active = int(member.get("stampsActive", 0)) + 1
         inc = {"stampsTotal": 1, "visits": 1}
-        if stamps_active >= int(settings["stampsPerReward"]):
-            stamps_active = 0
+        from ..db import reward_tiers
+        tiers_now = reward_tiers(settings)
+        tier_hit = next((t for t in tiers_now if t["stamps"] == stamps_active), None)
+        if not tier_hit and stamps_active > tiers_now[-1]["stamps"]:
+            tier_hit = tiers_now[-1]  # kartu dipendekkan saat member sudah melewatinya → tetap dapat hadiah utama
+        if tier_hit:
             if member.get("isStaff"):
                 inc["rewardsSkippedStaff"] = 1  # Lapis 3: crew/keluarga tidak dapat voucher
             else:
-                reward = await create_reward_voucher(db, member["_id"], settings)
+                reward = await create_reward_voucher(db, member["_id"], settings, tier_hit)
                 inc["rewardsEarned"] = 1
+        if stamps_active >= int(settings["stampsPerReward"]):
+            stamps_active = 0  # kartu penuh → mulai lagi
         update["$set"]["stampsActive"] = stamps_active
         update["$inc"] = inc
     if not update["$set"]:
@@ -355,7 +368,7 @@ async def process_stamp(
     if update:
         await db.members.update_one({"_id": member["_id"]}, update)
     fresh = await db.members.find_one({"_id": member["_id"]})
-    return await build_response(db, settings, outlet, fresh, stamp, is_new, welcome, token, reward)
+    return await build_response(db, settings, outlet, fresh, stamp, is_new, welcome, token, reward, tier_hit)
 
 
 async def pending_review(db: AsyncIOMotorDatabase, member_id: str, exclude_stamp_id: str | None = None, days: int = 14) -> dict | None:
@@ -384,23 +397,30 @@ pending_taste = pending_review
 
 
 async def build_response(
-    db, settings, outlet, member, stamp, is_new, welcome, device_token, reward=None
+    db, settings, outlet, member, stamp, is_new, welcome, device_token, reward=None, tier_hit=None
 ) -> dict:
+    from ..db import reward_tiers
+    tiers = reward_tiers(settings)
     vouchers = await member_vouchers(db, member["_id"])
     per_reward = int(settings["stampsPerReward"])
     active = int(member.get("stampsActive", 0))
-    sisa = per_reward - active
+    nxt = next((t for t in tiers if t["stamps"] > active), tiers[-1])   # hadiah berikutnya di kartu ini
+    sisa = nxt["stamps"] - active
+    card_full = bool(stamp["granted"] and tier_hit and tier_hit["stamps"] >= per_reward)
     if stamp["granted"] and member.get("isStaff"):
         headline = "Stamp tercatat. Nomor ini terdaftar sebagai crew, jadi tanpa voucher ya."
     elif stamp["granted"]:
         if reward:
-            headline = f"{per_reward} stamp penuh! {settings['rewardTitle']} buat Kakak."
+            if card_full:
+                headline = f"{per_reward} stamp penuh! {reward['title']} buat Kakak."
+            else:
+                headline = f"Stamp ke-{active} dapet hadiah, Kak: {reward['title']}!"
             if reward.get("status") == "scheduled":
                 headline += " Bisa ditukar mulai besok ya."
         elif is_new:
             headline = "Stamp pertama dapet, Kak! Makasih udah gabung."
         else:
-            headline = f"Stamp ke-{active} dapet, Kak! {sisa} lagi buat {settings['rewardTitle']}."
+            headline = f"Stamp ke-{active} dapet, Kak! {sisa} lagi buat {nxt['title']}."
     else:
         headline = stamp.get("message") or "Stamp belum bisa diambil sekarang."
 
@@ -416,6 +436,9 @@ async def build_response(
         "headline": headline,
         "isNewMember": is_new,
         "rewardIssued": bool(reward),
+        "cardFull": card_full,
+        "rewardTiers": tiers,
+        "nextReward": {"stamps": nxt["stamps"], "title": nxt["title"], "left": sisa},
         "stampId": stamp["_id"],
         "stampsActive": active,
         "stampsPerReward": per_reward,
