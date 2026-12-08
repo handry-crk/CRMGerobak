@@ -81,6 +81,7 @@ export default function Admin() {
           <div className="text-right text-xs"><div className="font-bold">{user.name}</div><div className="opacity-80">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div>
             <button className="underline mt-0.5 mr-3" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}>🔔 Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold no-underline inline-block">{upd.unread}</span> : null}</button>
             <a className="underline mt-0.5 mr-3" href="/demo/s/baru" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁 Lihat sebagai customer</a>
+            {privileged && <a className="underline mt-0.5 mr-3" href="/demo/crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar">🧑‍🍳 Lihat sebagai crew</a>}
             <button className="underline mt-0.5" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button></div>
         </div>
         <nav className="max-w-6xl mx-auto px-2 flex gap-1 overflow-x-auto no-scrollbar">

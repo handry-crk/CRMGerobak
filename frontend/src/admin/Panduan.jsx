@@ -99,6 +99,7 @@ export default function Panduan({ ctx }) {
         <p className="text-sm">Halaman untuk crew gerobak: cara mengajak scan, membaca layar hijau, aturan, dan jawaban untuk pertanyaan customer. Bisa dibuka di HP tanpa login dan bisa dicetak.</p>
         <div className="flex flex-wrap gap-2">
           <a className="btn-primary min-h-[40px]" href="/panduan-crew" target="_blank" rel="noopener">Buka Panduan Crew</a>
+          {ctx.privileged && <a className="btn-ghost min-h-[40px]" href="/demo/crew">🧑‍🍳 Simulasi: lihat sebagai crew</a>}
           <button className="btn-ghost min-h-[40px]" onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) }}>{copied ? 'Tautan disalin ✓' : 'Salin tautan untuk dikirim ke crew'}</button>
         </div>
         <div className="text-xs text-charcoal/60 break-all">{url}</div>

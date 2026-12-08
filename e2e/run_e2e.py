@@ -201,6 +201,25 @@ async def main(base: str, chrome: str, shots: str):
             assert await ad.locator("text=pembaruan sistem baru").count() == 0
         await step("Admin: notifikasi pembaruan sistem muncul, dibaca, lalu hilang", t_updates())
 
+        async def t_crew_pov():
+            await ad.click('a:has-text("Lihat sebagai crew")')
+            await ad.wait_for_selector("text=Apa yang crew lakukan?")
+            await ad.click('button:has-text("Beri sesuai baris")')
+            await ad.wait_for_selector("text=Benar.")
+            await ad.screenshot(path=f"{shots}/a_pov_crew_1.png", full_page=True)
+            await ad.click('button:has-text("Situasi berikutnya")')
+            await ad.click('button:has-text("Situasi berikutnya")') if await ad.locator('button:has-text("Situasi berikutnya")').count() else None
+            await ad.click('button:text-is("Tangkapan layar")')
+            t1 = await ad.locator('[aria-label="Layar HP customer"]').inner_text()
+            await ad.wait_for_timeout(1500)
+            assert t1 == await ad.locator('[aria-label="Layar HP customer"]').inner_text()  # layar beku
+            await ad.click('button:has-text("Beri sesuai baris")')
+            await ad.wait_for_selector("text=Belum tepat.")
+            await ad.screenshot(path=f"{shots}/a_pov_crew_2.png", full_page=True)
+            await ad.click("text=Kembali ke admin")
+            await ad.wait_for_selector("text=Stamp Bojot · Dashboard")
+        await step("Admin: Lihat sebagai crew — simulasi layar hijau sah & tangkapan layar, jawaban dinilai", t_crew_pov())
+
         async def t_guides():
             await ad.click('a:has-text("Panduan")')
             await ad.wait_for_selector("text=Daftar periksa pilot")
@@ -385,6 +404,7 @@ async def main(base: str, chrome: str, shots: str):
             await ad.click('a:has-text("Member")')
             await ad.wait_for_selector("text=****")
             assert await ad.locator('button:has-text("Ekspor CSV")').count() == 0
+            assert await ad.locator('a:has-text("Lihat sebagai crew")').count() == 0
             await ad.click('a:has-text("Pengaturan")')
             await ad.wait_for_selector("text=Ganti PIN saya")
             assert await ad.locator("text=Program stamp").count() == 0

@@ -2,6 +2,10 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 7, "date": "2026-12-08", "title": "Lihat sebagai crew", "items": [
+        "Simulasi dari balik gerobak: 7 situasi layar HP customer (hadiah sah, potongan, tangkapan layar, sudah ditukar, gerobak lain, stamp biasa, ditolak lokasi) dengan tindakan yang benar.",
+        "Untuk Manager, Marketing Team Leader, dan CRM Lead. Bisa dipakai melatih crew.",
+    ]},
     {"id": 6, "date": "2026-12-08", "title": "Notifikasi pembaruan & role Viewer dihapus", "items": [
         "Setiap pembaruan sistem kini muncul sebagai notifikasi di dashboard (ikon lonceng) dan dikirim ke email admin bila email sudah diatur.",
         "Role Viewer dihapus. Akun Viewer lama dinonaktifkan; Manager bisa memberinya role lain di Pengaturan → Admin.",

@@ -14,6 +14,7 @@ import Me from './pages/Me.jsx'
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 const Demo = lazy(() => import('./pages/Demo.jsx'))
 const Privasi = lazy(() => import('./pages/Privasi.jsx'))
+const CrewPov = lazy(() => import('./pages/CrewPov.jsx'))
 const PanduanCrew = lazy(() => import('./pages/PanduanCrew.jsx'))
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
         }
       />
       <Route path="/demo/s/:token" element={<Suspense fallback={null}><Demo page="scan" /></Suspense>} />
+      <Route path="/demo/crew" element={<Suspense fallback={null}><CrewPov /></Suspense>} />
       <Route path="/demo/saya" element={<Suspense fallback={null}><Demo page="saya" /></Suspense>} />
       <Route path="/demo" element={<Navigate to="/demo/s/baru" replace />} />
       <Route path="/" element={<Home />} />
