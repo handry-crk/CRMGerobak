@@ -406,3 +406,11 @@ async def test_campaign_revoke_delete_and_void(client, admin, outlets):
     assert (await client.post(f"/api/admin/vouchers/{vb['_id']}/void", json={"reason": "salah terbit"}, headers=admin)).status_code == 200
     assert (await db.vouchers.find_one({"_id": vb["_id"]}))["status"] == "expired"
     assert (await client.post(f"/api/admin/vouchers/{v['_id']}/void", json={"reason": "sudah dipakai"}, headers=admin)).status_code == 409
+
+
+async def test_preview_config_requires_admin_and_writes_nothing(client, admin):
+    assert (await client.get("/api/admin/preview-config")).status_code == 401
+    r = await client.get("/api/admin/preview-config", headers=admin)
+    assert r.status_code == 200 and r.json()["settings"]["stampsPerReward"] == 5 and "ratingScale" in r.json()["meta"]
+    db = dbmod.get_db()
+    assert await db.members.count_documents({}) == 0 and await db.stamps.count_documents({}) == 0

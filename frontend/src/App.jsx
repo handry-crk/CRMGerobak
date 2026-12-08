@@ -12,6 +12,7 @@ import Me from './pages/Me.jsx'
 
 // Admin dimuat terpisah agar halaman customer tetap ringan
 const Admin = lazy(() => import('./admin/Admin.jsx'))
+const Demo = lazy(() => import('./pages/Demo.jsx'))
 
 export default function App() {
   return (
@@ -26,6 +27,9 @@ export default function App() {
           </Suspense>
         }
       />
+      <Route path="/demo/s/:token" element={<Suspense fallback={null}><Demo page="scan" /></Suspense>} />
+      <Route path="/demo/saya" element={<Suspense fallback={null}><Demo page="saya" /></Suspense>} />
+      <Route path="/demo" element={<Navigate to="/demo/s/baru" replace />} />
       <Route path="/" element={<Home />} />
       <Route path="*" element={<Navigate to="/saya" replace />} />
     </Routes>

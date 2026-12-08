@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, getDevice, rememberQr, requestId, setDevice } from '../api.js'
+import { api, cpath, getDevice, rememberQr, requestId, setDevice } from '../api.js'
 import { Confetti, Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
 import MemberCard from '../components/MemberCard.jsx'
@@ -119,7 +119,7 @@ export default function Scan() {
             {state.code === 'qr_unknown' && <p className="mt-2 text-sm text-charcoal/70">Coba scan ulang stiker QR di gerobak, atau minta crew tunjukkan stikernya.</p>}
             {state.code === 'rate_limited' && <p className="mt-2 text-sm text-charcoal/70">Tunggu sebentar lalu tekan Coba lagi.</p>}</div>
           {state.code !== 'qr_replaced' && <button className="btn-ghost w-full mt-4" onClick={() => location.reload()}>Coba lagi</button>}
-          <Link to="/saya" className="block text-center text-sm mt-4 text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
+          <Link to={cpath('/saya')} className="block text-center text-sm mt-4 text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
         </div>
       </main>
     )
@@ -131,7 +131,7 @@ export default function Scan() {
         <Header title={outlet?.name || 'Gerobak AA'} subtitle={outlet?.area} />
         <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName
           sub={`${outlet?.stampsPerReward || 5} stamp = ${outlet?.rewardTitle || 'Cimol Bojot kecil gratis'}.`} />
-        <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="text-deep font-bold" to="/saya">Masukkan nomor di sini</Link>.</div>
+        <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="text-deep font-bold" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
       </main>
     )
   }
@@ -224,7 +224,7 @@ export default function Scan() {
       )}
 
       <div className="px-4 mt-8 text-center text-sm">
-        <Link to="/saya" className="text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
+        <Link to={cpath('/saya')} className="text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
       </div>
 
       {redeem && (

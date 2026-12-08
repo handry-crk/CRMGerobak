@@ -321,6 +321,32 @@ async def main(base: str, chrome: str, shots: str):
             await ad.screenshot(path=f"{shots}/a05_antifraud.png", full_page=True)
         await step("Admin: data customer tampil (member, voucher manual, catatan rasa, rekonsiliasi selisih)", t_admin_sees_data())
 
+        async def t_preview():
+            before = (await api.get("/api/admin/summary", headers=H)).json()["kpi"]
+            await ad.click('a:has-text("Lihat sebagai customer")')
+            await ad.wait_for_selector("text=Pratinjau customer")
+            await ad.wait_for_selector("#name")
+            await ad.fill("#name", "Tes"); await ad.fill("#phone", "081200009999")
+            await ad.click('button:has-text("Ambil stamp")')
+            await ad.wait_for_selector("text=Stamp pertama dapet")
+            await ad.click('button:has-text("Stamp penuh")')
+            await ad.wait_for_selector("text=stamp penuh!")
+            await ad.click('button[aria-label^="Cimol dari"][aria-label*="Puas banget"]')
+            await ad.locator('button:has-text("Tukar sekarang di gerobak")').first.click()
+            await ad.click('button:text-is("Tukar")')
+            await ad.wait_for_selector("text=Voucher ditukar")
+            await ad.click('button:has-text("Selesai")')
+            await ad.click('button:has-text("Halaman saya")')
+            await ad.wait_for_selector("text=SB-DEMO01")
+            await ad.screenshot(path=f"{shots}/a06_preview.png")
+            await ad.click('a:has-text("Kembali ke admin")')
+            await ad.wait_for_selector("text=Stamp Bojot · Dashboard")
+            after = (await api.get("/api/admin/summary", headers=H)).json()["kpi"]
+            assert before["stamps"] == after["stamps"] and before["newMembers"] == after["newMembers"], "pratinjau tidak boleh menulis data"
+            n = (await api.get("/api/admin/members?q=081200009999", headers=H)).json()["total"]
+            assert n == 0
+        await step("Admin: Lihat sebagai customer (data dummy) — daftar, reward, layar hijau, halaman saya; tidak ada data tertulis", t_preview())
+
         async def t_viewer_role():
             await admin_logout()
             await admin_login("Viewer", "4444")

@@ -2,16 +2,25 @@
 const DEVICE_KEY = 'sb_device'
 const LAST_QR_KEY = 'sb_last_qr'
 
+// Mode Pratinjau Customer (/demo/…): semua panggilan dijawab data dummy di memori, tanpa menyentuh server/penyimpanan
+export const isDemo = () => typeof location !== 'undefined' && location.pathname.startsWith('/demo')
+export const demoState = { device: 'demo-device', config: null }
+export const cpath = (p) => (isDemo() ? '/demo' + p : p)
+
 export function getDevice() {
+  if (isDemo()) return demoState.device
   try { return localStorage.getItem(DEVICE_KEY) || null } catch { return null }
 }
 export function setDevice(tok) {
+  if (isDemo()) { demoState.device = tok; return }
   try { tok ? localStorage.setItem(DEVICE_KEY, tok) : localStorage.removeItem(DEVICE_KEY) } catch { /* ignore */ }
 }
 export function rememberQr(token) {
+  if (isDemo()) return
   try { sessionStorage.setItem(LAST_QR_KEY, JSON.stringify({ token, at: Date.now() })) } catch { /* ignore */ }
 }
 export function lastQr(maxAgeMin = 60) {
+  if (isDemo()) return 'demo'
   try {
     const v = JSON.parse(sessionStorage.getItem(LAST_QR_KEY) || 'null')
     if (v && Date.now() - v.at < maxAgeMin * 60000) return v.token
@@ -32,6 +41,7 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, headers = {}, device = true, raw = false } = {}) {
+  if (isDemo() && !path.startsWith('/api/admin')) return (await import('./demo.js')).demoApi(path, { method, body })
   const h = { ...headers }
   if (body) h['Content-Type'] = 'application/json'
   const dev = device ? getDevice() : null

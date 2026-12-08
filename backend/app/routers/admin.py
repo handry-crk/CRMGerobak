@@ -91,6 +91,23 @@ async def meta(user: dict = Depends(current_admin)):
     return {"areas": list(AREAS), "roles": list(ADMIN_ROLES), "publicBaseUrl": config.public_base_url}
 
 
+@router.get("/preview-config")
+async def preview_config(user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Pengaturan program yang sedang aktif, untuk mode Pratinjau Customer (data dummy, tanpa tulis DB)."""
+    from ..db import FEEDBACK_TAGS, PRODUCT_TAGS, PRODUCT_TAGS_BY_GROUP, SERVICE_TAGS, SERVICE_TAGS_BY_GROUP, SOURCES
+    s = await get_settings(db)
+    return {
+        "settings": {k: s[k] for k in ("stampsPerReward", "rewardTitle", "rewardValueRp", "welcomeVoucher", "rewardRedeemAfterDays",
+                                       "rewardVoucherValidDays", "redeemCountdownSec", "feedbackPrompt", "feedbackRequired",
+                                       "activePromoCode", "activePromoQuestion")},
+        "meta": {"sources": list(SOURCES), "feedbackTags": list(FEEDBACK_TAGS), "productTags": list(PRODUCT_TAGS), "serviceTags": list(SERVICE_TAGS),
+                 "productTagsByGroup": {k: list(v) for k, v in PRODUCT_TAGS_BY_GROUP.items()},
+                 "serviceTagsByGroup": {k: list(v) for k, v in SERVICE_TAGS_BY_GROUP.items()},
+                 "ratingScale": RATING_SCALE, "ratingGroups": RATING_GROUPS},
+        "program": program_status(s),
+    }
+
+
 # ---------- Ringkasan ----------
 
 @router.get("/summary")
