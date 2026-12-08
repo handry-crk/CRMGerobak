@@ -32,14 +32,14 @@ export default function Demo({ page }) {
   const prog = demoState.config?.program
 
   return (
-    <div className="min-h-screen bg-[#EFE9E9]">
+    <div>
       <div className="sticky top-0 z-[60] bg-charcoal text-white text-xs">
         <div className="max-w-3xl mx-auto px-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-bold">👁 Pratinjau customer · data dummy, tidak tersimpan</span>
+            <span className="font-bold truncate">👁 Pratinjau · data dummy</span>
             <Link to="/admin" className="underline whitespace-nowrap">‹ Kembali ke admin</Link>
           </div>
-          <div className="mt-2 flex gap-1.5 flex-wrap">
+          <div className="mt-2 flex gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 -mx-3 px-3">
             {SCENARIOS.map(([k, label, hint]) => (
               <button key={k} title={hint} onClick={() => go(k)} className={`whitespace-nowrap rounded-full px-3 py-1.5 font-bold ${current === k ? 'bg-white text-charcoal' : 'bg-white/15'}`}>{label}</button>
             ))}
@@ -49,7 +49,7 @@ export default function Demo({ page }) {
           {prog && !prog.ok && <div className="mt-1 text-[11px] text-yellow-300">⚠ Pengaturan saat ini berbeda dari program resmi — pratinjau menampilkan pengaturan yang sedang aktif.</div>}
         </div>
       </div>
-      <div className="max-w-[420px] mx-auto bg-white min-h-screen shadow-xl">
+      <div>
         {page === 'saya' ? <Me key={`saya-${run}`} /> : <Scan key={`${token}-${run}`} />}
       </div>
     </div>

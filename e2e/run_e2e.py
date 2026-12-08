@@ -324,7 +324,7 @@ async def main(base: str, chrome: str, shots: str):
         async def t_preview():
             before = (await api.get("/api/admin/summary", headers=H)).json()["kpi"]
             await ad.click('a:has-text("Lihat sebagai customer")')
-            await ad.wait_for_selector("text=Pratinjau customer")
+            await ad.wait_for_selector("text=Pratinjau · data dummy")
             await ad.wait_for_selector("#name")
             await ad.fill("#name", "Tes"); await ad.fill("#phone", "081200009999")
             await ad.click('button:has-text("Ambil stamp")')

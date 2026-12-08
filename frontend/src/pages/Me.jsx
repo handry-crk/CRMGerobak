@@ -41,21 +41,21 @@ export default function Me() {
 
   if (phase === 'phone') {
     return (
-      <main className="max-w-[420px] mx-auto min-h-screen pb-10">
+      <main className="cust">
         <Header title="Stamp Bojot" subtitle="Stamp & voucher saya" />
         <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" />
         <p className="px-4 mt-4 text-xs text-charcoal/60">Belum pernah gabung? Scan QR di gerobak Cimol Bojot AA terdekat ya, Kak.</p>
       </main>
     )
   }
-  if (phase === 'loading') return <main className="max-w-[420px] mx-auto p-6 text-center text-sm">Memuat…</main>
+  if (phase === 'loading') return <main className="cust p-6 text-center text-sm">Memuat…</main>
 
   const { member, vouchers, history, stampsPerReward, rewardTitle } = data
   const active = vouchers.filter((v) => v.status === 'active')
   const scheduled = vouchers.filter((v) => v.status === 'scheduled')
   const past = vouchers.filter((v) => ['used', 'expired'].includes(v.status))
   return (
-    <main className="max-w-[420px] mx-auto min-h-screen pb-10">
+    <main className="cust">
       <Header title={member.name ? `Hai, ${member.name}!` : 'Stamp Bojot'} subtitle={member.maskedPhone} />
       <section className="px-4 pt-3 text-center">
         <MemberCard member={member} active={member.stampsActive} total={stampsPerReward} rewardTitle={rewardTitle} editable
@@ -109,7 +109,7 @@ export default function Me() {
           <span>Terima info promo via WA</span>
           <input type="checkbox" checked={member.optIn} onChange={toggleOptIn} className="w-5 h-5" />
         </label>
-        <button className="text-deep font-bold" onClick={() => { setDevice(null); setPhase('phone') }}>Ganti nomor / pakai HP lain</button>
+        <button className="tap-link" onClick={() => { setDevice(null); setPhase('phone') }}>Ganti nomor / pakai HP lain</button>
       </section>
 
       {redeem && qr && (

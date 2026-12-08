@@ -100,7 +100,7 @@ export default function Scan() {
 
   if (state.phase === 'loading') {
     return (
-      <main className="max-w-[420px] mx-auto min-h-screen">
+      <main className="cust">
         <Header title="Stamp Bojot" />
         <div className="px-4 pt-10 text-center">
           <div className="dots"><div className="dot" /><div className="dot" /><div className="dot" /><div className="dot" /><div className="dot" /></div>
@@ -112,14 +112,14 @@ export default function Scan() {
 
   if (state.phase === 'error') {
     return (
-      <main className="max-w-[420px] mx-auto min-h-screen">
+      <main className="cust">
         <Header title="Stamp Bojot" />
         <div className="px-4 pt-6">
           <div className="card border-brand"><div className="font-extrabold">Hmm, ada yang kurang pas.</div><p className="mt-1 text-sm">{state.message}</p>
             {state.code === 'qr_unknown' && <p className="mt-2 text-sm text-charcoal/70">Coba scan ulang stiker QR di gerobak, atau minta crew tunjukkan stikernya.</p>}
             {state.code === 'rate_limited' && <p className="mt-2 text-sm text-charcoal/70">Tunggu sebentar lalu tekan Coba lagi.</p>}</div>
           {state.code !== 'qr_replaced' && <button className="btn-ghost w-full mt-4" onClick={() => location.reload()}>Coba lagi</button>}
-          <Link to={cpath('/saya')} className="block text-center text-sm mt-4 text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
+          <Link to={cpath('/saya')} className="tap-link block text-center text-sm mt-2">Lihat stamp &amp; voucher saya</Link>
         </div>
       </main>
     )
@@ -127,11 +127,11 @@ export default function Scan() {
 
   if (state.phase === 'phone') {
     return (
-      <main className="max-w-[420px] mx-auto min-h-screen pb-10">
+      <main className="cust">
         <Header title={outlet?.name || 'Gerobak AA'} subtitle={outlet?.area} />
         <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName
           sub={`${outlet?.stampsPerReward || 5} stamp = ${outlet?.rewardTitle || 'Cimol Bojot kecil gratis'}.`} />
-        <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="text-deep font-bold" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
+        <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="tap-link" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
       </main>
     )
   }
@@ -146,7 +146,7 @@ export default function Scan() {
   const otherVouchers = res.vouchers.filter((v) => v.status !== 'active' && v.id !== welcomeId)
 
   return (
-    <main className="max-w-[420px] mx-auto min-h-screen pb-10 relative overflow-hidden">
+    <main className="cust relative overflow-hidden">
       {res.rewardIssued && <Confetti />}
       <Header title={outlet.name} subtitle={outlet.area} />
 
@@ -223,8 +223,8 @@ export default function Scan() {
         </section>
       )}
 
-      <div className="px-4 mt-8 text-center text-sm">
-        <Link to={cpath('/saya')} className="text-deep font-bold">Lihat stamp &amp; voucher saya</Link>
+      <div className="px-4 mt-6 text-center text-sm">
+        <Link to={cpath('/saya')} className="tap-link">Lihat stamp &amp; voucher saya</Link>
       </div>
 
       {redeem && (

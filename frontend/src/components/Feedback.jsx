@@ -20,9 +20,9 @@ export function RatingRow({ title, value, scale, onPick }) {
       <div className="mt-2 grid grid-cols-5 gap-1">
         {scale.map((o) => (
           <button key={o.value} aria-label={`${title} ${o.label} (${o.value} dari 5)`} onClick={() => onPick(o.value)}
-            className={`flex flex-col items-center justify-center min-h-[64px] rounded-xl px-1 ${value === o.value ? 'bg-tint ring-2 ring-brand' : 'bg-white'}`}>
-            <span className="text-2xl leading-none">{o.emoji}</span>
-            <span className="text-[10px] font-bold mt-1 leading-tight text-center">{o.label}</span>
+            className={`flex flex-col items-center justify-center min-h-[68px] rounded-xl px-0.5 ${value === o.value ? 'bg-tint ring-2 ring-brand' : 'bg-white'}`}>
+            <span className="text-[26px] leading-none">{o.emoji}</span>
+            <span className="text-[11px] font-bold mt-1 leading-tight text-center">{o.label}</span>
           </button>
         ))}
       </div>

@@ -44,7 +44,7 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-extrabold leading-tight">{v.title}</div>
-          <div className="text-xs text-charcoal/70 mt-1">
+          <div className="text-[13px] text-charcoal/70 mt-1">
             {scheduled ? `Berlaku ${fmtTanggal(v.validFrom, { year: undefined })}–${fmtTanggal(v.validTo)}` : `Berlaku sampai ${fmtTanggal(v.validTo)}`}
             {v.description ? ` · ${v.description}` : ''}
           </div>
@@ -99,8 +99,8 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
 
   if (step === 'confirm' || step === 'busy' || step === 'error') {
     return (
-      <div className="fixed inset-0 z-50 bg-black/50 flex items-end" onClick={onClose}>
-        <div className="bg-white w-full rounded-t-3xl p-5 pb-8" onClick={(e) => e.stopPropagation()}>
+      <div className="cust-overlay bg-black/50 items-end" onClick={onClose}>
+        <div className="cust-sheet bg-white rounded-t-3xl p-5" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
           <div className="font-extrabold text-lg">{voucher.title}</div>
           <p className="mt-2 text-sm">{voucher.isDiscount ? 'Pakai sebelum bayar: ' : ''}Tunjukkan layar ini ke crew, lalu tekan <b>Tukar</b>. Voucher hangus setelah ditekan, ya.</p>
           {step === 'error' && <div className="mt-3 text-sm text-brand font-bold">{err}</div>}
@@ -116,16 +116,17 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
   const pct = Math.round((left / countdownSec) * 100)
   const green = step === 'green'
   return (
-    <div className={`fixed inset-0 z-50 flex flex-col text-white ${green ? 'bg-okgreen stripes' : 'bg-neutral-500'}`}>
-      <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
+    <div className="cust-overlay bg-black/70">
+    <div className={`cust-sheet flex flex-col text-white ${green ? 'bg-okgreen stripes' : 'bg-neutral-500'}`} style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="flex-1 flex flex-col items-center justify-center px-6 text-center min-h-0">
         <div className="text-sm font-bold uppercase tracking-widest opacity-90">{green ? 'Voucher ditukar' : 'Sudah ditukar'}</div>
-        <div className="mt-3 text-4xl font-extrabold leading-tight">{voucher.title}</div>
+        <div className="mt-3 text-[clamp(26px,8.5vw,36px)] font-extrabold leading-tight">{voucher.title}</div>
         {voucher.crewInstruction && <div className="mt-3 inline-block bg-white/20 rounded-xl px-4 py-2 text-base font-bold">Crew: {voucher.crewInstruction}</div>}
         <div className="mt-5 text-lg font-bold">{outletName || data?.usedOutletName}</div>
         {green ? (
           <>
-            <div className="mt-1 text-5xl font-extrabold tabular-nums">{clock}</div>
-            <div className="mt-6 text-6xl font-extrabold tracking-[0.3em]">{data?.redeemCode}</div>
+            <div className="mt-1 text-[clamp(34px,11vw,48px)] font-extrabold tabular-nums">{clock}</div>
+            <div className="mt-5 text-[clamp(44px,15vw,60px)] font-extrabold tracking-[0.3em] pl-[0.3em]">{data?.redeemCode}</div>
             <div className="mt-8 w-full max-w-xs h-3 rounded-full bg-white/30 overflow-hidden"><div className="h-full bg-white transition-all" style={{ width: `${pct}%` }} /></div>
             <div className="mt-2 text-sm opacity-90">Berlaku {left} detik lagi</div>
           </>
@@ -136,6 +137,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
       <div className="p-5">
         <button className="btn w-full bg-white/20 text-white" onClick={onClose}>{green ? 'Selesai, hadiah sudah diterima' : 'Tutup'}</button>
       </div>
+    </div>
     </div>
   )
 }

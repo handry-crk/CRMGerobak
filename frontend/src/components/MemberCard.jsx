@@ -14,13 +14,21 @@ function useCountUp(target, run) {
   return n
 }
 
-function Cimol() {
-  // Cap: bulatan cimol dengan kilau kecil
+function StampMark() {
+  // Cap tinta: cakram merah, cincin putus-putus, centang
   return (
-    <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden>
-      <circle cx="20" cy="20" r="17" fill="#fff" />
-      <circle cx="20" cy="20" r="12.5" fill="#D7191F" />
-      <path d="M13.5 20.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden>
+      <circle cx="24" cy="24" r="22" fill="#D7191F" />
+      <circle cx="24" cy="24" r="17.5" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.4" strokeDasharray="2.6 3" />
+      <path d="M16.5 24.5l5.2 5.2 10.2-11" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function Gift({ className = '' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3.5" y="10" width="17" height="10.5" rx="2" /><path d="M2.5 6.8h19V10h-19zM12 6.8v13.7M12 6.8c-1.2-3.6-5.6-3.4-5.2-.9.3 1.5 3 1.2 5.2.9zm0 0c1.2-3.6 5.6-3.4 5.2-.9-.3 1.5-3 1.2-5.2.9z" />
     </svg>
   )
 }
@@ -52,94 +60,102 @@ export default function MemberCard({ member, active, total, rewardTitle, justSta
   }
 
   const rows = [
+    ['No. member', member.memberNo || '–'],
     ['Nomor WA', member.maskedPhone],
     ['Kota', member.city || '–'],
     ['Member sejak', fmtTanggal(member.joinedAt)],
     ['Kunjungan', `${member.visits}×`],
     ['Total stamp', member.stampsTotal],
-    ['Hadiah didapat', `${member.rewardsEarned || 0}×`],
   ]
 
+  const cols = Math.min(total, 5)
   return (
     <div className={`mcard ${flipped ? 'is-flipped' : ''}`}>
       <div className="mcard-inner">
         {/* ---------- DEPAN ---------- */}
         <div className="mcard-face mcard-front" role="button" tabIndex={0} aria-label="Kartu member. Ketuk untuk lihat data diri."
           onClick={() => setFlipped(true)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setFlipped(true)}>
-          <div className="mcard-shine" aria-hidden />
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-80">Cimol Bojot AA</div>
-              <div className="text-lg font-extrabold leading-tight">Stamp Bojot</div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] uppercase tracking-widest opacity-70">No. member</div>
-              <div className="font-bold tabular-nums tracking-wider text-sm">{member.memberNo || '——'}</div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-end justify-between gap-3">
-            <div className="min-w-0 text-left">
-              <div className="text-xl font-extrabold truncate">{member.name || 'Kak Member'}</div>
-              <div className="text-xs opacity-80 tabular-nums">{member.maskedPhone}</div>
-            </div>
-            <div className="text-right shrink-0" aria-live="polite">
-              <span className={`text-3xl font-extrabold tabular-nums inline-block ${justStamped ? 'count-bump' : ''}`}>{count}</span>
-              <span className="text-sm font-bold opacity-80">/{total} stamp</span>
-            </div>
-          </div>
-
-          <div className="mt-3 flex justify-between gap-2" aria-label={`${active} dari ${total} stamp`}>
-            {Array.from({ length: total }).map((_, i) => {
-              const filled = i < active
-              const newest = justStamped && i === active - 1
-              return (
-                <div key={i} className="slot">
-                  {filled && (
-                    <div className={`stamp ${newest ? 'stamp-new' : justStamped || celebrate ? 'stamp-in' : ''}`}
-                      style={{ '--tilt': `${TILT[i % TILT.length]}deg`, animationDelay: newest ? '380ms' : `${i * 70}ms` }}>
-                      <Cimol />
-                    </div>
-                  )}
-                  {newest && <span className="ink-ring" aria-hidden />}
-                  {!filled && i === total - 1 && <span className="text-[9px] font-bold leading-none text-center opacity-80">GRATIS</span>}
+          <div className="mcard-top">
+            <div className="mcard-shine" aria-hidden />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="mcard-logo" aria-hidden><i /></span>
+                <div className="min-w-0 text-left leading-tight">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] opacity-85">Cimol Bojot AA</div>
+                  <div className="text-[15px] font-extrabold">Stamp Bojot</div>
                 </div>
-              )
-            })}
+              </div>
+              <span className="mcard-chip">{member.isStaff ? 'CREW' : 'MEMBER'}</span>
+            </div>
+            <div className="mt-4 flex items-end justify-between gap-3">
+              <div className="min-w-0 text-left">
+                <div className="text-[22px] font-extrabold leading-tight truncate">{member.name || 'Kak Member'}</div>
+                <div className="text-[13px] opacity-85 tabular-nums mt-0.5">{member.maskedPhone} · {member.memberNo || ''}</div>
+              </div>
+              <div className="text-right shrink-0 leading-none" aria-live="polite">
+                <span className={`text-[40px] font-extrabold tabular-nums inline-block ${justStamped ? 'count-bump' : ''}`}>{count}</span>
+                <span className="text-[15px] font-bold opacity-85">/{total}</span>
+                <div className="text-[11px] font-bold uppercase tracking-widest opacity-80 mt-1">stamp</div>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between text-xs">
-            <span className="font-bold">{left === 0 ? `Penuh! ${rewardTitle}` : `${left} lagi → ${rewardTitle}`}</span>
-            <span className="opacity-70">Data diri ›</span>
+          <div className="mcard-perf" aria-hidden />
+
+          <div className="mcard-bottom">
+            <div className="slots" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label={`${active} dari ${total} stamp`}>
+              {Array.from({ length: total }).map((_, i) => {
+                const filled = i < active
+                const newest = justStamped && i === active - 1
+                const last = i === total - 1
+                return (
+                  <div key={i} className={`slot ${last && !filled ? 'slot-gift' : ''}`}>
+                    {filled ? (
+                      <div className={`stamp ${newest ? 'stamp-new' : justStamped || celebrate ? 'stamp-in' : ''}`}
+                        style={{ '--tilt': `${TILT[i % TILT.length]}deg`, animationDelay: newest ? '380ms' : `${i * 70}ms` }}>
+                        <StampMark />
+                      </div>
+                    ) : last ? <Gift className="w-[46%] h-[46%]" /> : <span className="slot-num">{i + 1}</span>}
+                    {newest && <span className="ink-ring" aria-hidden />}
+                  </div>
+                )
+              })}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="text-[13px] font-bold text-left leading-snug">
+                {left === 0 ? <>Penuh! <span className="text-brand">{rewardTitle}</span></> : <>{left} stamp lagi <span className="text-charcoal/50">→</span> <span className="text-brand">{rewardTitle}</span></>}
+              </span>
+              <span className="mcard-more">Data diri ›</span>
+            </div>
           </div>
         </div>
 
         {/* ---------- BELAKANG ---------- */}
         <div className="mcard-face mcard-back" onClick={() => !editing && setFlipped(false)}>
           <div className="flex items-center justify-between">
-            <div className="text-xs font-bold uppercase tracking-widest text-deep">Data diri</div>
-            <button className="text-xs font-bold text-deep underline" onClick={(e) => { e.stopPropagation(); setEditing(false); setFlipped(false) }}>‹ Kartu</button>
+            <div className="text-[12px] font-extrabold uppercase tracking-widest text-deep">Data diri</div>
+            <button className="mcard-more" onClick={(e) => { e.stopPropagation(); setEditing(false); setFlipped(false) }}>‹ Lihat kartu</button>
           </div>
           {editing ? (
-            <form className="mt-2 text-left" onSubmit={saveName} onClick={(e) => e.stopPropagation()}>
-              <label className="text-xs font-bold block" htmlFor="mc-name">Nama panggilan</label>
+            <form className="mt-3 text-left" onSubmit={saveName} onClick={(e) => e.stopPropagation()}>
+              <label className="text-[13px] font-bold block" htmlFor="mc-name">Nama panggilan</label>
               <div className="mt-1 flex gap-2">
-                <input id="mc-name" className="input min-h-[40px]" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-                <button className="btn-primary min-h-[40px] px-4" disabled={saving}>{saving ? '…' : 'Simpan'}</button>
+                <input id="mc-name" className="input min-h-[44px]" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+                <button className="btn-primary min-h-[44px] px-4" disabled={saving}>{saving ? '…' : 'Simpan'}</button>
               </div>
-              {err && <div className="text-xs text-brand font-bold mt-1">{err}</div>}
+              {err && <div className="text-[13px] text-brand font-bold mt-1">{err}</div>}
             </form>
           ) : (
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <div className="text-lg font-extrabold truncate text-left">{member.name || 'Belum ada nama'}</div>
-              {editable && <button className="chip min-h-[32px] px-3 text-xs" onClick={(e) => { e.stopPropagation(); setName(member.name || ''); setEditing(true) }}>Ubah nama</button>}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="text-[20px] font-extrabold truncate text-left">{member.name || 'Belum ada nama'}</div>
+              {editable && <button className="chip min-h-[44px] px-4 text-[13px]" onClick={(e) => { e.stopPropagation(); setName(member.name || ''); setEditing(true) }}>Ubah nama</button>}
             </div>
           )}
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-left">
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-left">
             {rows.map(([k, v], i) => (
               <div key={k} className="data-row" style={{ animationDelay: `${120 + i * 45}ms` }}>
-                <dt className="text-[10px] uppercase tracking-wide text-charcoal/50">{k}</dt>
-                <dd className="text-sm font-bold tabular-nums">{v}</dd>
+                <dt className="text-[11px] uppercase tracking-wide text-charcoal/55">{k}</dt>
+                <dd className="text-[15px] font-bold tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
