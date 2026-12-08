@@ -54,6 +54,7 @@ class RedeemIn(BaseModel):
 
 class SwitchIn(BaseModel):
     phone: str
+    name: str | None = Field(default=None, max_length=40)
 
 
 @router.get("/outlet/{qr_token}")
@@ -189,6 +190,10 @@ async def switch_device(body: SwitchIn, request: Request, db: AsyncIOMotorDataba
     member = await db.members.find_one({"phone": phone})
     if not member:
         raise HTTPException(404, {"code": "not_member", "message": "Nomor ini belum terdaftar. Scan QR di gerobak dulu ya."})
+    try:
+        stamp_svc.verify_claim(member, body.name)
+    except StampError as e:
+        raise HTTPException(e.status, {"code": e.code, "message": e.message})
     token, _ = await stamp_svc.attach_device(db, member, None)
     return {"deviceToken": token, "member": member_public(member)}
 

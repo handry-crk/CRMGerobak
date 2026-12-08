@@ -5,7 +5,7 @@ import csv
 import io
 import zipfile
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
@@ -14,7 +14,7 @@ from ..config import config
 from ..db import (ADMIN_ROLES, AREAS, DEFAULT_SETTINGS, RATING_GROUPS, RATING_SCALE, SETTING_LABELS, SPEC_PROGRAM, get_db,
                   get_settings, program_status, rating_group)
 from ..security import (
-    day_range, parse_day, admin_login, admin_public, area_filter, can_see_full_phone, current_admin, new_pin_hash, require_roles,
+    client_ip, enforce_rate, day_range, parse_day, admin_login, admin_public, area_filter, can_see_full_phone, current_admin, new_pin_hash, require_roles,
 )
 from ..services import analytics
 from ..services.jobs import JOBS
@@ -72,13 +72,18 @@ class LoginIn(BaseModel):
 
 
 @router.post("/login")
-async def login(body: LoginIn, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def login(body: LoginIn, request: Request, db: AsyncIOMotorDatabase = Depends(get_db)):
+    ip = client_ip(request)
+    enforce_rate(f"login:{ip}", 10, 60)        # tebak-tebakan PIN dari satu IP
+    enforce_rate(f"loginh:{ip}", 60, 3600)
     return await admin_login(db, body.name.strip(), body.pin.strip())
 
 
-@router.get("/login/names")
-async def login_names(db: AsyncIOMotorDatabase = Depends(get_db)):
-    return [u["name"] async for u in db.admin_users.find({"active": True}, {"name": 1}).sort("name", 1)]
+@router.post("/logout")
+async def logout(request: Request, user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
+    token = (request.headers.get("authorization") or "").split(" ", 1)[-1].strip()
+    await db.admin_sessions.delete_one({"token": token})
+    return {"ok": True}
 
 
 @router.get("/me")
@@ -758,13 +763,15 @@ class ChangePinIn(BaseModel):
 
 
 @router.post("/me/pin")
-async def change_my_pin(body: ChangePinIn, user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
+async def change_my_pin(body: ChangePinIn, request: Request, user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     from ..utils import verify_pin
     if not verify_pin(body.oldPin.strip(), user["pinHash"]):
         raise HTTPException(401, {"code": "bad_pin", "message": "PIN lama salah."})
     if body.newPin.strip() == body.oldPin.strip():
         raise HTTPException(422, {"code": "same_pin", "message": "PIN baru harus berbeda."})
     await db.admin_users.update_one({"_id": user["_id"]}, {"$set": {"pinHash": new_pin_hash(body.newPin.strip()), "mustChangePin": False}})
+    keep = (request.headers.get("authorization") or "").split(" ", 1)[-1].strip()
+    await db.admin_sessions.delete_many({"userId": user["_id"], "token": {"$ne": keep}})
     await audit(db, user, "user.change_own_pin", user["_id"])
     return {"ok": True}
 
@@ -777,6 +784,7 @@ async def toggle_user(user_id: str, user: dict = Depends(MGR), db: AsyncIOMotorD
     if u["_id"] == user["_id"]:
         raise HTTPException(400, {"code": "self", "message": "Tidak bisa menonaktifkan akun sendiri."})
     await db.admin_users.update_one({"_id": user_id}, {"$set": {"active": not u.get("active", True)}})
+    await db.admin_sessions.delete_many({"userId": user_id})
     await audit(db, user, "user.toggle_active", user_id)
     return admin_public(await db.admin_users.find_one({"_id": user_id}))
 

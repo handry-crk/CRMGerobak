@@ -247,7 +247,7 @@ async def test_phone_formats_unified_to_08_and_name_required(client, outlets):
     db = dbmod.get_db()
     m = await db.members.find_one({"_id": res["member"]["id"]})
     assert m["phone"] == "081234567890" and m["name"] == "Dina"
-    again = await client.post("/api/stamp", json={"qrToken": outlets[1]["qrToken"], "requestId": rid(), "phone": "6281234567890"})
+    again = await client.post("/api/stamp", json={"qrToken": outlets[1]["qrToken"], "requestId": rid(), "phone": "6281234567890", "name": " dina "})
     assert again.status_code == 200 and again.json()["member"]["id"] == m["_id"]  # nomor sama, bukan member baru
     assert again.json()["isNewMember"] is False
 
@@ -414,3 +414,36 @@ async def test_preview_config_requires_admin_and_writes_nothing(client, admin):
     assert r.status_code == 200 and r.json()["settings"]["stampsPerReward"] == 5 and "ratingScale" in r.json()["meta"]
     db = dbmod.get_db()
     assert await db.members.count_documents({}) == 0 and await db.stamps.count_documents({}) == 0
+
+
+async def test_account_claim_from_new_device_needs_matching_name(client, outlets):
+    tok = outlets[0]["qrToken"]
+    await stamp(client, tok, phone="081234567890", name="Dina")
+    # Orang lain yang hanya tahu nomornya: tanpa nama / nama salah → ditolak, tidak ada data member yang bocor
+    for nm in (None, "Budi"):
+        r = await client.post("/api/stamp", json={"qrToken": tok, "requestId": rid(), "phone": "081234567890", "name": nm})
+        assert r.status_code == 403 and r.json()["detail"]["code"] == "name_mismatch" and "Dina" not in r.text
+    r = await client.post("/api/me/switch-device", json={"phone": "081234567890", "name": "Budi"})
+    assert r.status_code == 403
+    ok = await client.post("/api/me/switch-device", json={"phone": "081234567890", "name": "DINA"})
+    assert ok.status_code == 200 and ok.json()["deviceToken"]
+    # setelah 5 percobaan/jam nomor itu dikunci
+    for _ in range(3):
+        await client.post("/api/me/switch-device", json={"phone": "081234567890", "name": "Budi"})
+    locked = await client.post("/api/me/switch-device", json={"phone": "081234567890", "name": "Dina"})
+    assert locked.status_code == 429
+
+
+async def test_security_headers_spoofed_ip_and_session_revocation(client, admin):
+    r = await client.get("/api/health")
+    assert r.headers["x-frame-options"] == "DENY" and "frame-ancestors 'none'" in r.headers["content-security-policy"] and r.headers["cache-control"] == "no-store"
+    assert (await client.get("/openapi.json")).status_code == 404 and (await client.get("/api/admin/login/names")).status_code == 404
+    # X-Forwarded-For palsu tidak bisa menghindari batas login per IP
+    codes = []
+    for i in range(12):
+        rr = await client.post("/api/admin/login", json={"name": "TidakAda", "pin": "0000"}, headers={"X-Forwarded-For": f"9.9.9.{i}, 203.0.113.7"})
+        codes.append(rr.status_code)
+    assert codes[-1] == 429
+    # logout mematikan token di server
+    assert (await client.post("/api/admin/logout", headers=admin)).status_code == 200
+    assert (await client.get("/api/admin/me", headers=admin)).status_code == 401

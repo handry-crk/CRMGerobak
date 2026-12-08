@@ -40,15 +40,36 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown(wait=False)
 
 
-app = FastAPI(title=config.app_name, version="1.0.0", lifespan=lifespan)
+_docs = {} if config.enable_api_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title=config.app_name, version="1.0.0", lifespan=lifespan, **_docs)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[o.strip() for o in config.cors_origins.split(",")] if config.cors_origins != "*" else ["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if config.cors_origins.strip():
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in config.cors_origins.split(",")],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-Device-Token", "X-Api-Key"],
+    )
+
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; "
+       "frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    h = resp.headers
+    h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    h.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=()")
+    h.setdefault("Content-Security-Policy", CSP)
+    if request.url.path.startswith("/api/"):
+        h["Cache-Control"] = "no-store"   # data member/admin tidak boleh tersimpan di cache
+    return resp
 
 
 @app.exception_handler(RequestValidationError)
@@ -81,6 +102,8 @@ if os.path.isdir(STATIC_DIR):
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str):
+        if full_path.startswith("api/") or full_path in ("docs", "redoc", "openapi.json"):
+            return JSONResponse(status_code=404, content={"detail": {"code": "not_found", "message": "Tidak ditemukan."}})
         candidate = os.path.join(STATIC_DIR, full_path)
         if full_path and os.path.isfile(candidate):
             return FileResponse(candidate)

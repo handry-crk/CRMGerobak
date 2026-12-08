@@ -12,12 +12,10 @@ import AntiFraud from './AntiFraud.jsx'
 import { Toast } from './ui.jsx'
 
 function Login({ onLogin }) {
-  const [names, setNames] = useState([])
   const [name, setName] = useState('')
   const [pin, setPin] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api('/api/admin/login/names', { device: false }).then(setNames).catch(() => {}) }, [])
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr('')
     try {
@@ -31,12 +29,9 @@ function Login({ onLogin }) {
       <form onSubmit={submit} className="card w-full max-w-sm">
         <div className="bg-brand text-white rounded-xl p-4 -m-4 mb-4"><div className="text-xs font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="text-xl font-extrabold">Stamp Bojot · Admin</div></div>
         <label className="block text-sm font-bold">Nama</label>
-        <select className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} required>
-          <option value="">Pilih nama…</option>
-          {names.map((n) => <option key={n}>{n}</option>)}
-        </select>
+        <input name="adminName" className="input mt-1" autoComplete="username" autoCapitalize="words" placeholder="Nama akun kamu" value={name} onChange={(e) => setName(e.target.value)} required />
         <label className="block text-sm font-bold mt-3">PIN</label>
-        <input className="input mt-1" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required />
+        <input className="input mt-1" type="password" inputMode="numeric" autoComplete="current-password" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value)} required />
         {err && <div className="text-sm text-brand font-bold mt-2">{err}</div>}
         <button className="btn-primary w-full mt-4" disabled={busy}>Masuk</button>
       </form>
@@ -74,7 +69,7 @@ export default function Admin() {
           <div><div className="text-[10px] font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
           <div className="text-right text-xs"><div className="font-bold">{user.name}</div><div className="opacity-80">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div>
             <a className="underline mt-0.5 mr-3" href="/demo/s/baru" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁 Lihat sebagai customer</a>
-            <button className="underline mt-0.5" onClick={() => { setAdmin(null); setUser(null) }}>Keluar</button></div>
+            <button className="underline mt-0.5" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button></div>
         </div>
         <nav className="max-w-6xl mx-auto px-2 flex gap-1 overflow-x-auto no-scrollbar">
           {NAV.map(([p, label]) => (

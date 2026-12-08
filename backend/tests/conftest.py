@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 os.environ["ENABLE_SCHEDULER"] = "false"
 os.environ["METRICS_API_KEY"] = "test-key"
 os.environ["DEFAULT_ADMIN_PIN"] = "1234"
+os.environ["MIN_PIN_LENGTH"] = "4"
 
 from app import db as dbmod  # noqa: E402
 from app.main import app  # noqa: E402

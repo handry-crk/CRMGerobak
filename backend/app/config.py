@@ -24,7 +24,10 @@ class Config(BaseSettings):
     backup_dir: str = "backups"
     enable_scheduler: bool = True
     use_mock_db: bool = False  # True = in-memory (mongomock) untuk coba cepat tanpa MongoDB; data hilang saat restart
-    cors_origins: str = "*"
+    cors_origins: str = ""              # kosong = hanya origin sendiri (frontend disajikan dari server yang sama)
+    min_pin_length: int = 6             # PIN admin baru minimal 6 angka
+    trusted_proxy_hops: int = 1         # jumlah proxy tepercaya di depan app (Railway = 1)
+    enable_api_docs: bool = False       # /docs & /openapi.json hanya untuk development
     rate_limit_ip_per_min: int = 120     # banyak HP berbagi 1 IP publik (CGNAT operator) → jangan terlalu ketat
     rate_limit_phone_per_min: int = 10
 

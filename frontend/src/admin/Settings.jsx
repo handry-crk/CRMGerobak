@@ -103,8 +103,8 @@ export default function Settings({ ctx }) {
       <form onSubmit={changeMyPin} className="card space-y-3 max-w-xl">
         <div className="font-extrabold">Ganti PIN saya ({ctx.user.name})</div>
         {ctx.user.mustChangePin && <div className="text-sm text-brand font-bold">PIN kamu masih PIN sementara dari Manager — ganti sekarang ya.</div>}
-        <Field label="PIN lama"><input className="input" type="password" inputMode="numeric" maxLength={6} required value={myPin.oldPin} onChange={(e) => setMyPin({ ...myPin, oldPin: e.target.value })} /></Field>
-        <Field label="PIN baru (4–6 angka)"><input className="input" type="password" inputMode="numeric" maxLength={6} required value={myPin.newPin} onChange={(e) => setMyPin({ ...myPin, newPin: e.target.value })} /></Field>
+        <Field label="PIN lama"><input className="input" type="password" inputMode="numeric" maxLength={8} required value={myPin.oldPin} onChange={(e) => setMyPin({ ...myPin, oldPin: e.target.value })} /></Field>
+        <Field label="PIN baru (6–8 angka)"><input className="input" type="password" inputMode="numeric" maxLength={8} required value={myPin.newPin} onChange={(e) => setMyPin({ ...myPin, newPin: e.target.value })} /></Field>
         <button className="btn-primary">Simpan PIN baru</button>
       </form>
     )
@@ -170,8 +170,8 @@ export default function Settings({ ctx }) {
         <div className="font-extrabold">Ganti PIN saya ({ctx.user.name})</div>
         {ctx.user.mustChangePin && <div className="text-sm text-brand font-bold">PIN kamu masih PIN sementara dari Manager — ganti sekarang ya.</div>}
         <div className="grid md:grid-cols-3 gap-3 items-end">
-          <Field label="PIN lama"><input className="input" type="password" inputMode="numeric" maxLength={6} required value={myPin.oldPin} onChange={(e) => setMyPin({ ...myPin, oldPin: e.target.value })} /></Field>
-          <Field label="PIN baru (4–6 angka)"><input className="input" type="password" inputMode="numeric" maxLength={6} required value={myPin.newPin} onChange={(e) => setMyPin({ ...myPin, newPin: e.target.value })} /></Field>
+          <Field label="PIN lama"><input className="input" type="password" inputMode="numeric" maxLength={8} required value={myPin.oldPin} onChange={(e) => setMyPin({ ...myPin, oldPin: e.target.value })} /></Field>
+          <Field label="PIN baru (6–8 angka)"><input className="input" type="password" inputMode="numeric" maxLength={8} required value={myPin.newPin} onChange={(e) => setMyPin({ ...myPin, newPin: e.target.value })} /></Field>
           <button className="btn-primary">Simpan PIN baru</button>
         </div>
       </form>
@@ -233,7 +233,7 @@ export default function Settings({ ctx }) {
             {u.role === 'Area' && u.areas.length === 0 && <div className="text-xs text-brand font-bold">Role Area wajib memilih minimal satu area.</div>}
             {u.role === 'Area' && <Field label="Area"><div className="flex flex-wrap gap-2">{ctx.meta.areas.map((a) => <button type="button" key={a} className={`chip ${u.areas.includes(a) ? 'chip-on' : ''}`} onClick={() => setU({ ...u, areas: u.areas.includes(a) ? u.areas.filter((x) => x !== a) : [...u.areas, a] })}>{a}</button>)}</div></Field>}
             <Field label="Email (untuk digest)"><input className="input" value={u.email || ''} onChange={(e) => setU({ ...u, email: e.target.value })} /></Field>
-            {!u.id && <Field label="PIN awal (4–6 angka)"><input className="input" inputMode="numeric" maxLength={6} required value={u.pin} onChange={(e) => setU({ ...u, pin: e.target.value })} /></Field>}
+            {!u.id && <Field label="PIN awal (6–8 angka)"><input className="input" inputMode="numeric" maxLength={8} required value={u.pin} onChange={(e) => setU({ ...u, pin: e.target.value })} /></Field>}
             {u.id && <p className="text-xs text-charcoal/60">Ganti PIN lewat tombol <b>Reset PIN</b> di daftar admin.</p>}
             <div className="grid grid-cols-2 gap-2"><button type="button" className="btn-ghost" onClick={() => setU(null)}>Batal</button><button className="btn-primary" disabled={u.role === 'Area' && u.areas.length === 0}>Simpan</button></div>
           </form>

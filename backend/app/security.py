@@ -37,9 +37,16 @@ rate_limiter = RateLimiter()
 
 
 def client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
+    """IP klien yang tidak bisa dipalsukan lewat header: X-Real-IP dari proxy, atau entri XFF yang ditambahkan
+    proxy tepercaya (dihitung dari kanan). Entri paling kiri diisi klien sendiri, jadi tidak dipakai."""
+    from .config import config
+    real = request.headers.get("x-real-ip")
+    if real:
+        return real.strip()
+    fwd = [x.strip() for x in (request.headers.get("x-forwarded-for") or "").split(",") if x.strip()]
+    hops = max(1, int(config.trusted_proxy_hops))
+    if len(fwd) >= hops:
+        return fwd[-hops]
     return request.client.host if request.client else "unknown"
 
 
@@ -51,7 +58,8 @@ def enforce_rate(key: str, limit: int, window_sec: int = 60) -> None:
 # ---------- Admin ----------
 
 async def admin_login(db: AsyncIOMotorDatabase, name: str, pin: str) -> dict:
-    user = await db.admin_users.find_one({"name": name, "active": True})
+    import re as _re
+    user = await db.admin_users.find_one({"name": {"$regex": f"^{_re.escape(name)}$", "$options": "i"}, "active": True})
     if not user:
         raise HTTPException(401, {"code": "bad_login", "message": "Nama atau PIN salah."})
     locked = user.get("lockedUntil")
@@ -117,9 +125,17 @@ def can_see_full_phone(user: dict) -> bool:
     return user["role"] in ("Manager", "Marketing Team Leader", "CRM Lead")
 
 
+WEAK_PINS = {"000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777", "888888", "999999",
+             "123456", "654321", "123123", "112233", "121212", "012345", "1234", "0000", "1111", "4321"}
+
+
 def new_pin_hash(pin: str) -> str:
-    if not pin.isdigit() or not 4 <= len(pin) <= 6:
-        raise HTTPException(422, {"code": "bad_pin", "message": "PIN harus 4–6 angka."})
+    from .config import config
+    lo = int(config.min_pin_length)
+    if not pin.isdigit() or not lo <= len(pin) <= 8:
+        raise HTTPException(422, {"code": "bad_pin", "message": f"PIN harus {lo}–8 angka."})
+    if lo >= 6 and pin in WEAK_PINS:
+        raise HTTPException(422, {"code": "weak_pin", "message": "PIN terlalu mudah ditebak. Pakai kombinasi lain."})
     return hash_pin(pin)
 
 

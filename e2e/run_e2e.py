@@ -1,7 +1,7 @@
 """End-to-end test Stamp Bojot lewat UI (Playwright + Chrome).
 
 Jalankan backend dulu (mock DB agar bersih):
-  USE_MOCK_DB=true ENABLE_SCHEDULER=false RATE_LIMIT_IP_PER_MIN=100000 RATE_LIMIT_PHONE_PER_MIN=100000 \
+  USE_MOCK_DB=true ENABLE_SCHEDULER=false MIN_PIN_LENGTH=4 RATE_LIMIT_IP_PER_MIN=100000 RATE_LIMIT_PHONE_PER_MIN=100000 \
     uvicorn app.main:app --port 8000   (dari folder backend, setelah `npm run build` di frontend)
 Lalu:  python e2e/run_e2e.py [--base http://localhost:8000] [--chrome /usr/bin/google-chrome] [--shots e2e/shots]
 """
@@ -66,15 +66,15 @@ async def main(base: str, chrome: str, shots: str):
 
         async def admin_login(name, pin):
             await ad.goto(f"{base}/admin")
-            await ad.wait_for_selector("select")
-            await ad.select_option("select", name)
+            await ad.wait_for_selector("input[name=adminName]")
+            await ad.fill("input[name=adminName]", name)
             await ad.fill("input[type=password]", pin)
             await ad.click('button:has-text("Masuk")')
             await ad.wait_for_selector("text=Stamp Bojot · Dashboard")
 
         async def admin_logout():
             await ad.click('button:has-text("Keluar")')
-            await ad.wait_for_selector("select")
+            await ad.wait_for_selector("input[name=adminName]")
 
         async def t_admin_login():
             await admin_login("Admin", "1234")
@@ -270,6 +270,7 @@ async def main(base: str, chrome: str, shots: str):
             p2 = await ctx2.new_page()
             await p2.goto(f"{base}/saya")
             await p2.wait_for_selector("#phone")
+            await p2.fill("#name", "dina")
             await p2.fill("#phone", "081234567890")
             await p2.click('button:has-text("Lanjutkan")')
             await p2.wait_for_selector("text=Hai, Dina")
@@ -399,7 +400,7 @@ async def main(base: str, chrome: str, shots: str):
         async def t_pin_lock():
             await admin_logout()
             for _ in range(5):
-                await ad.select_option("select", "Area Bdg")
+                await ad.fill("input[name=adminName]", "Area Bdg")
                 await ad.fill("input[type=password]", "0000")
                 await ad.click('button:has-text("Masuk")')
                 await ad.wait_for_timeout(250)

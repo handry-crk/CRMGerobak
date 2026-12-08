@@ -67,6 +67,23 @@ def outlet_public(o: dict, settings: dict) -> dict:
     }
 
 
+def _norm_name(x: str | None) -> str:
+    import re as _re
+    return _re.sub(r"\s+", " ", (x or "").strip().lower())
+
+
+def verify_claim(member: dict, name: str | None) -> None:
+    """Masuk ke akun yang sudah ada dari perangkat yang belum dikenal: nomor saja tidak cukup (nomor WA mudah
+    diketahui orang lain) — nama panggilan saat daftar harus cocok. Maks 5 percobaan per nomor per jam."""
+    from ..security import rate_limiter
+    if not member.get("name"):
+        return  # akun lama tanpa nama
+    if not rate_limiter.hit(f"claim:{member['phone']}", 5, 3600):
+        raise StampError("Terlalu banyak percobaan untuk nomor ini. Coba lagi 1 jam lagi ya, Kak.", "claim_locked", 429)
+    if _norm_name(name) != _norm_name(member["name"]):
+        raise StampError("Nomor ini sudah terdaftar. Isi nama panggilan yang sama seperti saat daftar ya, Kak.", "name_mismatch", 403)
+
+
 async def find_member_by_device(db: AsyncIOMotorDatabase, device_token: str | None) -> dict | None:
     if not device_token:
         return None
@@ -82,6 +99,7 @@ async def find_or_create_member(
         raise StampError("Nomor WhatsApp-nya belum pas, Kak. Tulis mulai 08, contoh 081234567890.", "bad_phone", 422)
     member = await db.members.find_one({"phone": phone})
     if member:
+        verify_claim(member, name)
         return member, False, None
     name = (name or "").strip()[:40]
     if not name:

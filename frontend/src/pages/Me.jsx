@@ -25,10 +25,10 @@ export default function Me() {
   }
   useEffect(() => { if (phase === 'loading') load() }, [phase])
 
-  async function switchDevice(phone) {
+  async function switchDevice(phone, _optIn, name) {
     setBusy(true); setErr('')
     try {
-      const r = await api('/api/me/switch-device', { method: 'POST', device: false, body: { phone } })
+      const r = await api('/api/me/switch-device', { method: 'POST', device: false, body: { phone, name } })
       setDevice(r.deviceToken)
       setPhase('loading')
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
@@ -43,7 +43,7 @@ export default function Me() {
     return (
       <main className="cust">
         <Header title="Stamp Bojot" subtitle="Stamp & voucher saya" />
-        <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" />
+        <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nama panggilan dan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" requireName />
         <p className="px-4 mt-4 text-xs text-charcoal/60">Belum pernah gabung? Scan QR di gerobak Cimol Bojot AA terdekat ya, Kak.</p>
       </main>
     )
