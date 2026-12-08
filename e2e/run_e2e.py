@@ -197,7 +197,7 @@ async def main(base: str, chrome: str, shots: str):
             await ad.click('[aria-label="Pembaruan sistem"] >> button:has-text("Tutup")')
             await ad.wait_for_timeout(600)
             await ad.reload()
-            await ad.wait_for_selector("text=🔔 Pembaruan")
+            await ad.wait_for_selector('button.hbtn:has-text("Pembaruan")')
             assert await ad.locator("text=pembaruan sistem baru").count() == 0
         await step("Admin: notifikasi pembaruan sistem muncul, dibaca, lalu hilang", t_updates())
 

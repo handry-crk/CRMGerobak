@@ -59,7 +59,7 @@ export default function AntiFraud({ ctx }) {
             { key: 'redeemed', label: 'Voucher ditukar', align: 'right' },
             { key: 'rewardsGiven', label: 'Hadiah keluar (Ops)', align: 'right', render: (r) => r.rewardsGiven ?? '–' },
             { key: 'diff', label: 'Selisih', align: 'right', render: (r) => (r.diff === null ? '–' : (r.diff > 0 ? '+' : '') + r.diff) },
-            { key: 'status', label: 'Status', render: (r) => <span className={r.status === 'cocok' ? 'text-okgreen' : r.status === 'belum_lapor' ? 'text-charcoal/60' : 'text-brand font-bold'}>{STATUS[r.status]}</span> },
+            { key: 'status', label: 'Status', render: (r) => <span className={r.status === 'cocok' ? 'text-okgreen' : r.status === 'belum_lapor' ? 'text-charcoal/70' : 'text-brand font-bold'}>{STATUS[r.status]}</span> },
           ]}
           rows={rec.rows}
           empty="Belum ada penukaran maupun laporan hadiah pada periode ini"
@@ -76,7 +76,7 @@ export default function AntiFraud({ ctx }) {
       {ctx.privileged && (
         <div className="card space-y-3">
           <div className="text-sm font-bold">Nomor crew & keluarga</div>
-          <p className="text-xs text-charcoal/60">Minta daftar dari HR/Ops. Nomor di sini tetap bisa scan (agar crew tidak merasa dicurigai) tapi tidak pernah mendapat voucher dan tidak dihitung di KPI.</p>
+          <p className="text-xs text-charcoal/70">Minta daftar dari HR/Ops. Nomor di sini tetap bisa scan (agar crew tidak merasa dicurigai) tapi tidak pernah mendapat voucher dan tidak dihitung di KPI.</p>
           {ctx.lead && (
             <form onSubmit={addStaff} className="flex flex-wrap gap-2 items-end">
               <Field label="No. WA"><input className="input" required inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="08…" /></Field>

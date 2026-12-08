@@ -6,26 +6,33 @@ export function Tile({ label, value, sub, suffix = '' }) {
   const show = empty ? '–' : typeof value === 'number' ? fmtRp(value) + suffix : value
   return (
     <div className="card">
-      <div className="text-xs text-charcoal/60 font-bold">{label}</div>
+      <div className="text-xs text-charcoal/70 font-bold">{label}</div>
       <div className={`text-2xl font-extrabold mt-1 ${empty ? 'text-charcoal/40' : 'text-brand'}`}>{show}</div>
-      {sub && <div className="text-xs text-charcoal/60 mt-1">{sub}</div>}
+      {sub && <div className="text-xs text-charcoal/70 mt-1">{sub}</div>}
     </div>
   )
 }
 
 export function Bars({ data, xKey, yKey, label, height = 120, color = '#D7191F', formatX = (x) => x }) {
   const max = Math.max(1, ...data.map((d) => d[yKey] || 0))
+  const total = data.reduce((a, d) => a + (d[yKey] || 0), 0)
+  const peak = data.findIndex((d) => (d[yKey] || 0) === max)
   return (
     <div>
       {label && <div className="text-sm font-bold mb-2">{label}</div>}
-      <div className="flex items-end gap-[2px]" style={{ height }}>
-        {data.map((d, i) => (
-          <div key={i} className="flex-1 flex flex-col items-center justify-end h-full" title={`${formatX(d[xKey])}: ${d[yKey]}`}>
-            <div className="w-full rounded-t" style={{ height: `${((d[yKey] || 0) / max) * 100}%`, background: color, minHeight: d[yKey] ? 2 : 0 }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-[10px] text-charcoal/60 mt-1">
+      {total === 0 ? (
+        <div className="grid place-items-center text-sm text-charcoal/70 bg-[#FAF7F7] rounded-lg" style={{ height }}>Belum ada data di periode ini.</div>
+      ) : (
+        <div className="flex items-end gap-[2px] pt-4" style={{ height }}>
+          {data.map((d, i) => (
+            <div key={i} className="relative flex-1 flex flex-col items-center justify-end h-full" title={`${formatX(d[xKey])}: ${d[yKey]}`}>
+              {i === peak && <span className="absolute -top-4 text-[11px] font-bold whitespace-nowrap" style={{ color }}>{d[yKey]}</span>}
+              <div className="w-full rounded-t" style={{ height: `${((d[yKey] || 0) / max) * 100}%`, background: color, minHeight: d[yKey] ? 2 : 0 }} />
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex justify-between text-[11px] text-charcoal/70 mt-1">
         <span>{data.length ? formatX(data[0][xKey]) : ''}</span><span>{data.length ? formatX(data[data.length - 1][xKey]) : ''}</span>
       </div>
     </div>
@@ -34,18 +41,25 @@ export function Bars({ data, xKey, yKey, label, height = 120, color = '#D7191F',
 
 export function StackedBars({ data, label }) {
   const max = Math.max(1, ...data.map((d) => d.new + d.returning))
+  const total = data.reduce((a, d) => a + d.new + d.returning, 0)
   return (
     <div>
       {label && <div className="text-sm font-bold mb-2">{label}</div>}
-      <div className="flex items-end gap-1 h-[120px]">
-        {data.map((d) => (
-          <div key={d.week} className="flex-1 flex flex-col justify-end h-full" title={`${d.week}: baru ${d.new}, kembali ${d.returning}`}>
-            <div style={{ height: `${(d.returning / max) * 100}%`, background: '#B32E26' }} />
-            <div style={{ height: `${(d.new / max) * 100}%`, background: '#F7D4D5' }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-3 text-[10px] text-charcoal/60 mt-1"><span><i className="inline-block w-2 h-2 bg-tint mr-1" />Member baru</span><span><i className="inline-block w-2 h-2 bg-deep mr-1" />Member kembali</span></div>
+      {total === 0 ? (
+        <div className="grid place-items-center text-sm text-charcoal/70 bg-[#FAF7F7] rounded-lg h-[120px]">Belum ada data di periode ini.</div>
+      ) : (
+        <div className="flex items-end justify-center gap-1 h-[136px] pt-4">
+          {data.map((d) => (
+            <div key={d.week} className="relative flex-1 max-w-[56px] flex flex-col justify-end h-full" title={`${d.week}: baru ${d.new}, kembali ${d.returning}`}>
+              {data.length <= 8 && <span className="absolute -top-4 inset-x-0 text-center text-[11px] font-bold text-deep">{d.new + d.returning}</span>}
+              <div style={{ height: `${(d.returning / max) * 100}%`, background: '#B32E26' }} />
+              <div style={{ height: `${(d.new / max) * 100}%`, background: '#F7D4D5' }} />
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-3 text-[11px] text-charcoal/70 mt-1"><span><i className="inline-block w-2 h-2 bg-tint mr-1" />Member baru</span><span><i className="inline-block w-2 h-2 bg-deep mr-1" />Member kembali</span></div>
+      {total > 0 && data.length < 3 && <div className="text-[11px] text-charcoal/70 mt-1">Baru {data.length} minggu data; tren terlihat setelah beberapa minggu.</div>}
     </div>
   )
 }
@@ -62,17 +76,17 @@ export function Table({ cols, rows, empty = 'Belum ada data', onRow }) {
                 {cols.map((c) => <td key={c.key} className={`px-3 py-2 ${c.align === 'right' ? 'text-right tabular-nums' : ''}`}>{c.render ? c.render(r) : r[c.key] ?? '–'}</td>)}
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-6 text-center text-charcoal/60">{empty}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-6 text-center text-charcoal/70">{empty}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="md:hidden space-y-2">
         {rows.map((r, i) => (
           <div key={r.id || i} className="card text-sm" onClick={() => onRow?.(r)}>
-            {cols.map((c) => <div key={c.key} className="flex justify-between gap-3 py-0.5"><span className="text-charcoal/60">{c.label}</span><span className="font-bold text-right">{c.render ? c.render(r) : r[c.key] ?? '–'}</span></div>)}
+            {cols.map((c) => <div key={c.key} className="flex justify-between gap-3 py-0.5"><span className="text-charcoal/70">{c.label}</span><span className="font-bold text-right">{c.render ? c.render(r) : r[c.key] ?? '–'}</span></div>)}
           </div>
         ))}
-        {rows.length === 0 && <div className="card text-center text-charcoal/60 text-sm">{empty}</div>}
+        {rows.length === 0 && <div className="card text-center text-charcoal/70 text-sm">{empty}</div>}
       </div>
     </>
   )
@@ -137,4 +151,37 @@ export const tgl = (d, withYear = true) => (d ? new Date(d.length === 10 ? d + '
 export function RpInput({ value, onChange, ...rest }) {
   const shown = value === '' || value === null || value === undefined ? '' : new Intl.NumberFormat('id-ID').format(Number(String(value).replace(/\D/g, '')) || 0)
   return <input className="input" inputMode="numeric" {...rest} value={shown} onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} />
+}
+
+
+// ---- Ikon garis (pengganti emoji) ----
+const ICONS = {
+  bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>,
+  cart: <><path d="M3 9h18l-1.5 9h-15Z" /><path d="M7 9V6a5 5 0 0 1 10 0v3" /><circle cx="8" cy="20.5" r="1.2" /><circle cx="16" cy="20.5" r="1.2" /></>,
+  more: <><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></>,
+}
+export function Icon({ name, size = 16, className = '' }) {
+  return <svg className={`inline-block shrink-0 ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
+}
+
+export function useNarrow(query = '(max-width: 767px)') {
+  const [narrow, setNarrow] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(query).matches)
+  useEffect(() => {
+    const m = matchMedia(query); const on = () => setNarrow(m.matches)
+    m.addEventListener('change', on); return () => m.removeEventListener('change', on)
+  }, [query])
+  return narrow
+}
+
+/** Aksi sekunder: sejajar di layar lebar, dilipat ke satu tombol menu di HP supaya daftar tidak terdorong ke bawah. */
+export function MoreMenu({ label = 'Lainnya', children }) {
+  const narrow = useNarrow()
+  if (!narrow) return <>{children}</>
+  return (
+    <details className="relative">
+      <summary className="btn-ghost cursor-pointer list-none [&::-webkit-details-marker]:hidden"><Icon name="more" className="mr-1" />{label}</summary>
+      <div className="absolute left-0 z-20 mt-1 w-[min(86vw,320px)] card !p-2 shadow-lg flex flex-col gap-2 [&>*]:w-full [&>*]:justify-start">{children}</div>
+    </details>
+  )
 }

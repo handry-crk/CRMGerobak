@@ -19,7 +19,7 @@ const SECTIONS = [
         <li>Pengaturan → Job &amp; data: <b>Hapus data uji</b> supaya angka pilot bersih.<M>Manager</M></li>
         <li>Bagikan <a className="underline font-bold text-deep" href="/panduan-crew" target="_blank" rel="noopener">Panduan Crew</a> ke crew gerobak pilot dan coba satu putaran scan dan tukar bersama mereka.</li>
       </ol>
-      {!c.manager && <p className="mt-2 text-charcoal/60">Butir bertanda Manager dikerjakan oleh akun Manager.</p>}</>],
+      {!c.manager && <p className="mt-2 text-charcoal/70">Butir bertanda Manager dikerjakan oleh akun Manager.</p>}</>],
     ['Mencoba tampilan customer tanpa mengotori data', 'pratinjau demo preview pov', () => <>Tekan <b>👁 Lihat sebagai customer</b> di kanan atas. Semua data di sana dummy dan tidak ada yang tersimpan. Ada skenario member baru, kunjungan kedua, stamp penuh, scan dari jauh, dan lainnya.</>],
   ]],
   ['Rutinitas', [
@@ -99,10 +99,10 @@ export default function Panduan({ ctx }) {
         <p className="text-sm">Halaman untuk crew gerobak: cara mengajak scan, membaca layar penukaran, aturan, dan jawaban untuk pertanyaan customer. Bisa dibuka di HP tanpa login dan bisa dicetak.</p>
         <div className="flex flex-wrap gap-2">
           <a className="btn-primary min-h-[40px]" href="/panduan-crew" target="_blank" rel="noopener">Buka Panduan Crew</a>
-          {ctx.privileged && <a className="btn-ghost min-h-[40px]" href="/demo/crew">🧑‍🍳 Simulasi: lihat sebagai crew</a>}
+          {ctx.privileged && <a className="btn-ghost min-h-[40px]" href="/demo/crew">Simulasi: lihat sebagai crew</a>}
           <button className="btn-ghost min-h-[40px]" onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) }}>{copied ? 'Tautan disalin ✓' : 'Salin tautan untuk dikirim ke crew'}</button>
         </div>
-        <div className="text-xs text-charcoal/60 break-all">{url}</div>
+        <div className="text-xs text-charcoal/70 break-all">{url}</div>
       </div>
 
       <input className="input" placeholder="Cari di panduan admin, mis. GPS, ekspor, ganti HP…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari di panduan" />

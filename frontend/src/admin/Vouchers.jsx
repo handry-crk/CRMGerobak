@@ -42,25 +42,25 @@ export default function Vouchers({ ctx }) {
           const pct = issued ? Math.round(((s.used || 0) / issued) * 100) : 0
           return (
             <div key={t} className="card">
-              <div className="text-xs text-charcoal/60 font-bold">{TYPE_LABEL[t] || t}</div>
-              <div className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-extrabold text-brand">{s.used || 0}</span><span className="text-sm font-bold">ditukar</span><span className="text-xs text-charcoal/60">({pct}%)</span></div>
+              <div className="text-xs text-charcoal/70 font-bold">{TYPE_LABEL[t] || t}</div>
+              <div className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-extrabold text-brand">{s.used || 0}</span><span className="text-sm font-bold">ditukar</span><span className="text-xs text-charcoal/70">({pct}%)</span></div>
               <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-1 gap-y-2 text-center text-[11px] [&>div]:min-w-0">
-                <div><div className="font-extrabold">{issued}</div><div className="text-charcoal/60">terbit</div></div>
-                <div><div className="font-extrabold text-okgreen">{s.active || 0}</div><div className="text-charcoal/60">aktif</div></div>
-                <div><div className="font-extrabold">{s.scheduled || 0}</div><div className="text-charcoal/60" title="Terjadwal: belum mulai berlaku">jadwal</div></div>
-                <div><div className="font-extrabold text-charcoal/50">{s.expired || 0}</div><div className="text-charcoal/60">hangus</div></div>
+                <div><div className="font-extrabold">{issued}</div><div className="text-charcoal/70">terbit</div></div>
+                <div><div className="font-extrabold text-okgreen">{s.active || 0}</div><div className="text-charcoal/70">aktif</div></div>
+                <div><div className="font-extrabold">{s.scheduled || 0}</div><div className="text-charcoal/70" title="Terjadwal: belum mulai berlaku">jadwal</div></div>
+                <div><div className="font-extrabold text-charcoal/70">{s.expired || 0}</div><div className="text-charcoal/70">hangus</div></div>
               </div>
             </div>
           )
         })}
-        {types.length === 0 && <div className="card text-sm text-charcoal/60 col-span-full">Belum ada voucher. Voucher Balik Lagi terbit otomatis saat member pertama mendaftar; voucher reward saat stamp ke-5; atau buat campaign di bawah.</div>}
+        {types.length === 0 && <div className="card text-sm text-charcoal/70 col-span-full">Belum ada voucher. Voucher Balik Lagi terbit otomatis saat member pertama mendaftar; voucher reward saat stamp ke-5; atau buat campaign di bawah.</div>}
       </div>
 
       <div className="flex gap-2 flex-wrap">
         {ctx.privileged && <button className="btn-primary" onClick={() => setForm({ ...EMPTY })}>+ Campaign voucher</button>}
         {ctx.privileged && <button className="btn-ghost" disabled={types.length === 0} onClick={() => downloadWithAuth('/api/admin/export/vouchers.csv', 'vouchers.csv')}>Ekspor CSV</button>}
       </div>
-      <p className="text-xs text-charcoal/60">Notifikasi WhatsApp belum aktif. Voucher campaign tampil di halaman “Stamp & voucher saya” milik member dan saat member scan QR berikutnya.</p>
+      <p className="text-xs text-charcoal/70">Notifikasi WhatsApp belum aktif. Voucher campaign tampil di halaman “Stamp & voucher saya” milik member dan saat member scan QR berikutnya.</p>
 
       <Table
         cols={[
@@ -68,7 +68,7 @@ export default function Vouchers({ ctx }) {
           { key: 'segment', label: 'Segmen', render: (c) => c.segment + (c.area ? ` (${c.area})` : '') + (c.segment === 'minVisits' ? ` (≥${c.minVisits})` : '') + (c.maxIssue ? ` · maks ${c.maxIssue}` : '') },
           { key: 'validFrom', label: 'Berlaku', render: (c) => `${tgl(c.validFrom, false)} – ${tgl(c.validTo)}` },
           { key: 'issued', label: 'Terbit', align: 'right' }, { key: 'used', label: 'Ditukar', align: 'right' },
-          { key: 'activeLeft', label: 'Masih aktif', align: 'right', render: (c) => (c.revokedAt ? <span className="text-charcoal/50">ditarik</span> : c.activeLeft) },
+          { key: 'activeLeft', label: 'Masih aktif', align: 'right', render: (c) => (c.revokedAt ? <span className="text-charcoal/70">ditarik</span> : c.activeLeft) },
           { key: 'act', label: '', render: (c) => ctx.privileged && !c.revokedAt && <span className="flex gap-2">
             {c.activeLeft > 0 && <button className="underline text-deep" onClick={() => revoke(c)}>Tarik</button>}
             {c.used === 0 && <button className="underline text-brand" onClick={() => remove(c)}>Hapus</button>}

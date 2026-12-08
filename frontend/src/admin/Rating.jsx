@@ -9,7 +9,7 @@ function Dist({ title, dist, scale, groups, labels }) {
   const pct = (n) => (total ? Math.round((n / total) * 100) : 0)
   return (
     <div className="card">
-      <div className="flex items-baseline justify-between"><div className="text-sm font-bold">{title}</div><div className="text-xs text-charcoal/60">{total} rating · rata-rata <b className="text-brand">{avg}</b></div></div>
+      <div className="flex items-baseline justify-between"><div className="text-sm font-bold">{title}</div><div className="text-xs text-charcoal/70">{total} rating · rata-rata <b className="text-brand">{avg}</b></div></div>
       <div className="mt-3 flex h-4 rounded-full overflow-hidden text-[10px] font-bold text-white">
         <div style={{ width: `${pct(groups.puas)}%`, background: '#1E8E3E' }} title={`${labels.puas} ${pct(groups.puas)}%`} />
         <div style={{ width: `${pct(groups.biasa)}%`, background: '#E0A800' }} title={`${labels.biasa} ${pct(groups.biasa)}%`} />
@@ -54,7 +54,7 @@ export default function Rating({ ctx }) {
         <Dist title="Pelayanan crew" dist={data.distributionService} scale={data.scale} groups={data.groupsService} labels={data.groupLabels} />
       </div>
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="card"><div className="text-sm font-bold mb-2">Tag terbanyak</div>{tags.length === 0 && <div className="text-sm text-charcoal/60">Belum ada.</div>}{tags.map(([t, n]) => <div key={t} className="flex justify-between text-sm py-0.5"><span>{t}</span><b>{n}</b></div>)}</div>
+        <div className="card"><div className="text-sm font-bold mb-2">Tag terbanyak</div>{tags.length === 0 && <div className="text-sm text-charcoal/70">Belum ada.</div>}{tags.map(([t, n]) => <div key={t} className="flex justify-between text-sm py-0.5"><span>{t}</span><b>{n}</b></div>)}</div>
         <div className="card md:col-span-2"><div className="text-sm font-bold mb-2">Per outlet</div>
           <Table cols={[{ key: 'outlet', label: 'Outlet' }, { key: 'n', label: 'Rating', align: 'right' }, { key: 'avg', label: 'Rasa', align: 'right' }, { key: 'avgService', label: 'Pelayanan', align: 'right', render: (r) => r.avgService ?? '–' }, { key: 'csatPct', label: '% Puas', align: 'right', render: (r) => `${r.csatPct}%` }]} rows={data.perOutlet} /></div>
       </div>
@@ -62,7 +62,7 @@ export default function Rating({ ctx }) {
         <Table cols={[{ key: 'at', label: 'Waktu', render: (f) => fmtTanggal(f.at, { hour: '2-digit', minute: '2-digit' }) }, { key: 'outlet', label: 'Outlet' },
           { key: 'rating', label: 'Rasa', render: (f) => `${emoji(f.rating)} ${f.rating}` }, { key: 'service', label: 'Pelayanan', render: (f) => (f.service ? `${emoji(f.service)} ${f.service}` : '–') },
           { key: 'tags', label: 'Tag', render: (f) => f.tags.join(', ') || '–' }, { key: 'comment', label: 'Ditulis sendiri' }]} rows={data.items} empty="Belum ada rating. Rating masuk saat member menilai kunjungan sebelumnya di scan berikutnya atau di halaman Stamp & voucher saya." /></div>
-      <p className="text-xs text-charcoal/60">Skala: 😖 Kecewa · 😕 Kurang · 🙂 Biasa aja · 😄 Puas · 🤩 Puas banget. Kelompok: Tidak puas (1–2), Biasa (3), Puas (4–5).</p>
+      <p className="text-xs text-charcoal/70">Skala: 😖 Kecewa · 😕 Kurang · 🙂 Biasa aja · 😄 Puas · 🤩 Puas banget. Kelompok: Tidak puas (1–2), Biasa (3), Puas (4–5).</p>
     </div>
   )
 }

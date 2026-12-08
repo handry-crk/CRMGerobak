@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, downloadWithAuth } from './adminApi.js'
-import { Field, Table, REASON_LABEL, FLAG_LABEL, VOUCHER_STATUS, RpInput, tgl } from './ui.jsx'
+import { Field, Table, REASON_LABEL, FLAG_LABEL, VOUCHER_STATUS, RpInput, tgl, MoreMenu } from './ui.jsx'
 
 export default function Members({ ctx }) {
   const [q, setQ] = useState('')
@@ -28,11 +28,13 @@ export default function Members({ ctx }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-end">
         <Field label="Cari nomor / nama"><input className="input" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="0812… atau nama" /></Field>
-        <div className="text-sm text-charcoal/60 pb-3">{data.total} member</div>
+        <div className="text-sm text-charcoal/70 pb-3">{data.total} member</div>
+        {ctx.privileged && <MoreMenu label="Ekspor">
         {ctx.privileged && <button className="btn-ghost" disabled={data.total === 0} title="Nomor WA disamarkan, aman untuk analisis" onClick={() => downloadWithAuth('/api/admin/export/members.csv', 'members.csv')}>Ekspor CSV (nomor disamarkan)</button>}
         {ctx.manager && <button className="btn-ghost" disabled={data.total === 0} onClick={() => {
           if (confirm('File ini berisi nomor WhatsApp lengkap semua member (data pribadi, UU PDP).\n\n• Pakai hanya untuk keperluan resmi, mis. kirim promo ke member yang optIn = True.\n• Jangan dibagikan lewat grup WA atau email.\n• Hapus filenya setelah selesai dipakai.\n\nEkspor ini tercatat di audit log atas nama Anda. Lanjutkan?')) downloadWithAuth('/api/admin/export/members.csv?full=1', 'members-NOMOR-LENGKAP-RAHASIA.csv')
         }}>Ekspor nomor lengkap…</button>}
+        </MoreMenu>}
       </div>
       <Table
         cols={[
@@ -56,7 +58,7 @@ export default function Members({ ctx }) {
           <div className="card w-full max-w-2xl space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <div><div className="font-extrabold text-lg">{detail.member.name || 'Tanpa nama'} · {detail.member.phone}</div>
-                <div className="text-xs text-charcoal/60">Gabung {fmtTanggal(detail.member.joinedAt)} · {detail.member.visits} kunjungan · {detail.member.stampsTotal} stamp total · {detail.member.rewardsEarned} reward · sumber: {detail.member.source || '–'} · {detail.member.devices} perangkat</div></div>
+                <div className="text-xs text-charcoal/70">Gabung {fmtTanggal(detail.member.joinedAt)} · {detail.member.visits} kunjungan · {detail.member.stampsTotal} stamp total · {detail.member.rewardsEarned} reward · sumber: {detail.member.source || '–'} · {detail.member.devices} perangkat</div></div>
               <button className="btn-ghost" onClick={() => setDetail(null)}>Tutup</button>
             </div>
             {ctx.lead && (
@@ -91,17 +93,17 @@ export default function Members({ ctx }) {
             )}
             <div className="grid md:grid-cols-2 gap-3 text-sm">
               <div><div className="font-bold mb-1">Stamp</div>
-                {detail.stamps.map((s, i) => <div key={i} className="border-b border-line py-1 flex justify-between gap-2"><span>{fmtTanggal(s.at)} · {s.outlet}</span><span className={s.granted ? 'text-okgreen' : 'text-charcoal/50'}>{s.granted ? '✓ Stamp masuk' : `Ditolak: ${REASON_LABEL[s.reason] || s.reason}`}{s.flags?.length ? ` · ${s.flags.map((f) => FLAG_LABEL[f] || f).join(', ')}` : ''}{s.promoCode ? ` · ${s.promoCode}` : ''}</span></div>)}
+                {detail.stamps.map((s, i) => <div key={i} className="border-b border-line py-1 flex justify-between gap-2"><span>{fmtTanggal(s.at)} · {s.outlet}</span><span className={s.granted ? 'text-okgreen' : 'text-charcoal/70'}>{s.granted ? '✓ Stamp masuk' : `Ditolak: ${REASON_LABEL[s.reason] || s.reason}`}{s.flags?.length ? ` · ${s.flags.map((f) => FLAG_LABEL[f] || f).join(', ')}` : ''}{s.promoCode ? ` · ${s.promoCode}` : ''}</span></div>)}
               </div>
               <div><div className="font-bold mb-1">Voucher</div>
                 {detail.vouchers.map((v) => <div key={v.id} className="border-b border-line py-1 flex justify-between gap-2"><span>{v.title}</span>
-                  <span className="text-charcoal/60 flex gap-2">{VOUCHER_STATUS[v.status] || v.status}{v.usedOutletName ? ` · ${v.usedOutletName}` : ''}
+                  <span className="text-charcoal/70 flex gap-2">{VOUCHER_STATUS[v.status] || v.status}{v.usedOutletName ? ` · ${v.usedOutletName}` : ''}
                     {ctx.lead && ['active', 'scheduled'].includes(v.status) && <button className="underline text-brand" onClick={() => act(`/api/admin/vouchers/${v.id}/void`, {})}>Hanguskan</button>}
                   </span></div>)}
-                {detail.vouchers.length === 0 && <div className="text-charcoal/60">Belum ada.</div>}
+                {detail.vouchers.length === 0 && <div className="text-charcoal/70">Belum ada.</div>}
                 <div className="font-bold mt-3 mb-1">Feedback</div>
                 {detail.feedback.map((f, i) => <div key={i} className="border-b border-line py-1">{'★'.repeat(f.rating)} {f.outlet} {f.tag || ''} {f.comment ? `— “${f.comment}”` : ''}</div>)}
-                {detail.feedback.length === 0 && <div className="text-charcoal/60">Belum ada.</div>}
+                {detail.feedback.length === 0 && <div className="text-charcoal/70">Belum ada.</div>}
               </div>
             </div>
           </div>

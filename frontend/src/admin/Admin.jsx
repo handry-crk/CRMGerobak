@@ -10,7 +10,7 @@ import Vouchers from './Vouchers.jsx'
 import Rating from './Rating.jsx'
 import Settings from './Settings.jsx'
 import AntiFraud from './AntiFraud.jsx'
-import { Toast } from './ui.jsx'
+import { Toast, Icon } from './ui.jsx'
 
 function Login({ onLogin }) {
   const [name, setName] = useState('')
@@ -84,22 +84,22 @@ export default function Admin() {
     <div className="min-h-screen bg-[#FAF7F7]">
       <header className="bg-brand text-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div><div className="text-[10px] font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
+          <div><div className="text-[11px] font-bold uppercase">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="opacity-90 truncate">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
+            <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="truncate">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
             <button className="hbtn text-xs font-bold !bg-transparent border border-white/60 shrink-0" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button>
           </div>
         </div>
         {/* Aksi akun: satu baris, area sentuh 44 px di HP; Keluar dipisah di ujung kanan */}
         <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">
-          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}>🔔 Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
-          <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁<span className="sm:hidden w-1" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
-          {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar">🧑‍🍳<span className="sm:hidden w-1" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
+          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}><Icon name="bell" className="mr-1.5" />Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
+          <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan"><Icon name="eye" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
+          {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar"><Icon name="cart" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
         </div>
         <div className="relative max-w-6xl mx-auto">
           <nav ref={navRef} className="px-2 flex gap-1 overflow-x-auto no-scrollbar" aria-label="Menu dashboard">
             {NAV.map(([p, label]) => (
-              <NavLink key={p} to={`/admin/${p}`} end={p === ''} className={({ isActive }) => `whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isActive ? 'bg-white text-brand' : 'text-white/90'}`}>{label}</NavLink>
+              <NavLink key={p} to={`/admin/${p}`} end={p === ''} className={({ isActive }) => `whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isActive ? 'bg-white text-brand' : 'text-white'}`}>{label}</NavLink>
             ))}
             <span className="shrink-0 w-6 md:hidden" aria-hidden />
           </nav>
@@ -109,7 +109,7 @@ export default function Admin() {
       </header>
       {upd?.unread > 0 && !showUpd && (
         <button className="block w-full bg-charcoal text-white text-sm text-center py-2 px-3" onClick={() => setShowUpd(true)}>
-          🔔 <b>{upd.unread} pembaruan sistem baru</b>: {upd.items[0].title}. <u>Lihat</u>
+          <Icon name="bell" className="mr-1.5 -mt-0.5" /><b>{upd.unread} pembaruan sistem baru</b>: {upd.items[0].title}. <u>Lihat</u>
         </button>
       )}
       {user.mustChangePin && <div className="bg-tint text-deep text-sm font-bold text-center py-2">PIN kamu masih PIN sementara — ganti di Pengaturan → Ganti PIN saya.</div>}
@@ -132,7 +132,7 @@ export default function Admin() {
             <div className="flex items-center justify-between"><div className="font-extrabold text-lg">Pembaruan sistem</div><button className="btn-ghost min-h-[40px]" onClick={closeUpdates}>Tutup</button></div>
             {upd.items.map((e) => (
               <div key={e.id} className={`border-l-4 pl-3 ${e.isNew ? 'border-brand' : 'border-line'}`}>
-                <div className="text-xs text-charcoal/60">{fmtTanggal(e.date)}{e.isNew && <span className="ml-2 font-bold text-brand uppercase">Baru</span>}</div>
+                <div className="text-xs text-charcoal/70">{fmtTanggal(e.date)}{e.isNew && <span className="ml-2 font-bold text-brand uppercase">Baru</span>}</div>
                 <div className="font-bold">{e.title}</div>
                 <ul className="list-disc pl-5 text-sm text-charcoal/80 mt-1 space-y-0.5">{e.items.map((i) => <li key={i}>{i}</li>)}</ul>
               </div>

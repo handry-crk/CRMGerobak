@@ -2,6 +2,11 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 11, "date": "2026-12-08", "title": "Polesan tampilan dashboard", "items": [
+        "Di HP, tombol impor/unduh/ekspor dilipat ke satu menu supaya daftar langsung terlihat.",
+        "Teks kecil lebih kontras, ikon header diganti ikon garis, grafik menampilkan nilai puncak dan keterangan saat data masih kosong.",
+        "Daftar 'Gerobak terbawah' disembunyikan selama jumlah gerobak masih sedikit.",
+    ]},
     {"id": 10, "date": "2026-12-08", "title": "Istilah dan angka di dashboard lebih mudah dibaca", "items": [
         "Kode internal diganti kalimat (mis. 'Ditolak: perlu izin lokasi', 'Terjadwal'); istilah Inggris diganti (Tingkat scan, Kembali dalam 30 hari, Reward ditukar).",
         "Tanggal seragam (8 Des 2026) dan nilai rupiah di form memakai titik ribuan.",

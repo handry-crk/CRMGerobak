@@ -175,7 +175,7 @@ export default function Settings({ ctx }) {
           <Field label="Hapus otomatis akun tidak aktif (bulan, 0 = tidak)"><input className="input" disabled={ro} value={s.retentionInactiveMonths ?? 24} onChange={set('retentionInactiveMonths')} /></Field>
         </div>
         {!s.privacyContact && <div className="text-sm text-brand font-bold">Kontak permintaan data masih kosong. Isi dulu supaya customer tahu ke mana bertanya soal datanya.</div>}
-        <p className="text-xs text-charcoal/60">Kebijakan Privasi untuk customer: <a className="underline" href="/privasi" target="_blank" rel="noopener">buka halamannya</a>. Customer bisa menghapus akunnya sendiri dari halaman “Stamp &amp; voucher saya”.</p>
+        <p className="text-xs text-charcoal/70">Kebijakan Privasi untuk customer: <a className="underline" href="/privasi" target="_blank" rel="noopener">buka halamannya</a>. Customer bisa menghapus akunnya sendiri dari halaman “Stamp &amp; voucher saya”.</p>
         <Field label="Email digest/rekap"><input className="input" disabled={ro} value={s.adminEmail || ''} onChange={set('adminEmail')} /></Field>
         {!ro && <button className="btn-primary">Simpan pengaturan</button>}
       </form>
@@ -209,7 +209,7 @@ export default function Settings({ ctx }) {
             <button className="underline text-deep" onClick={() => resetPin(x)}>Reset PIN</button>
             {x.id !== ctx.user.id && <button className="underline text-brand" onClick={async () => { await adminApi(`/api/admin/users/${x.id}/toggle-active`, { method: 'POST' }); load() }}>{x.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}</span> }]} rows={users} />
         {ctx.manager && <button className="btn-ghost" onClick={() => setU({ name: '', role: 'Area', areas: [], pin: '', email: '' })}>+ Admin</button>}
-        {!ctx.manager && <p className="text-xs text-charcoal/60">Hanya Manager yang bisa menambah/mengubah akun admin.</p>}
+        {!ctx.manager && <p className="text-xs text-charcoal/70">Hanya Manager yang bisa menambah/mengubah akun admin.</p>}
       </div>
 
       {ctx.manager && (
@@ -222,7 +222,7 @@ export default function Settings({ ctx }) {
           {jobOut && <pre className="text-xs bg-tint/40 p-2 rounded-lg overflow-auto">{jobOut}</pre>}
           <div className="border-t border-line pt-3">
             <div className="font-bold text-sm text-brand">Hapus data uji (sebelum pilot)</div>
-            <p className="text-xs text-charcoal/60 mt-1">Menghapus semua member, stamp, voucher, rating, campaign, alert, dan laporan transaksi. Outlet, akun admin, nomor crew, dan pengaturan tetap. Tidak bisa dibatalkan.</p>
+            <p className="text-xs text-charcoal/70 mt-1">Menghapus semua member, stamp, voucher, rating, campaign, alert, dan laporan transaksi. Outlet, akun admin, nomor crew, dan pengaturan tetap. Tidak bisa dibatalkan.</p>
             <div className="mt-2 flex gap-2 items-end">
               <Field label="Ketik HAPUS untuk konfirmasi"><input className="input" value={wipe} onChange={(e) => setWipe(e.target.value)} /></Field>
               <button className="btn bg-brand text-white" disabled={wipe.trim().toUpperCase() !== 'HAPUS'} onClick={wipeTest}>Hapus data uji</button>
@@ -260,7 +260,7 @@ export default function Settings({ ctx }) {
             {u.role === 'Area' && <Field label="Area"><div className="flex flex-wrap gap-2">{ctx.meta.areas.map((a) => <button type="button" key={a} className={`chip ${u.areas.includes(a) ? 'chip-on' : ''}`} onClick={() => setU({ ...u, areas: u.areas.includes(a) ? u.areas.filter((x) => x !== a) : [...u.areas, a] })}>{a}</button>)}</div></Field>}
             <Field label="Email (untuk digest)"><input className="input" value={u.email || ''} onChange={(e) => setU({ ...u, email: e.target.value })} /></Field>
             {!u.id && <Field label="PIN awal (6–8 angka)"><input className="input" inputMode="numeric" maxLength={8} required value={u.pin} onChange={(e) => setU({ ...u, pin: e.target.value })} /></Field>}
-            {u.id && <p className="text-xs text-charcoal/60">Ganti PIN lewat tombol <b>Reset PIN</b> di daftar admin.</p>}
+            {u.id && <p className="text-xs text-charcoal/70">Ganti PIN lewat tombol <b>Reset PIN</b> di daftar admin.</p>}
             <div className="grid grid-cols-2 gap-2"><button type="button" className="btn-ghost" onClick={() => setU(null)}>Batal</button><button className="btn-primary" disabled={u.role === 'Area' && u.areas.length === 0}>Simpan</button></div>
           </form>
         </div>

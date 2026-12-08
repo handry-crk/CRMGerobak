@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, openWithAuth, today } from './adminApi.js'
-import { DateField, Field, Table, tgl } from './ui.jsx'
+import { DateField, Field, Table, tgl, MoreMenu, useNarrow } from './ui.jsx'
 
 const EMPTY = { code: '', name: '', area: 'Bandung', city: '', address: '', lat: '', lng: '', priceZone: 'bandung', active: true }
 
 export default function Outlets({ ctx }) {
+  const narrow = useNarrow()
   const [list, setList] = useState([])
   const [editing, setEditing] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -63,10 +64,13 @@ export default function Outlets({ ctx }) {
         <Field label="Cari"><input className="input" placeholder="Kode / nama" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
         <Field label="Area"><select className="input" value={filterArea} onChange={(e) => setFilterArea(e.target.value)}><option value="">Semua</option>{(ctx.user.role === 'Area' ? ctx.user.areas : ctx.meta.areas).map((a) => <option key={a}>{a}</option>)}</select></Field>
         {ctx.privileged && <button className="btn-primary" onClick={() => setEditing({ ...EMPTY })}>+ Outlet</button>}
-        {ctx.privileged && <label className="btn-ghost cursor-pointer">Impor CSV<input type="file" accept=".csv" hidden onChange={(e) => e.target.files[0] && importCsv(e.target.files[0])} /></label>}
-        <button className="btn-ghost" onClick={() => downloadWithAuth(`/api/admin/stickers.zip${filterArea ? `?area=${filterArea}` : ''}`, `stiker-${filterArea || 'semua'}.zip`)}>Unduh semua stiker (ZIP)</button>
+        <MoreMenu>
+          {ctx.privileged && <label className="btn-ghost cursor-pointer">Impor CSV<input type="file" accept=".csv" hidden onChange={(e) => e.target.files[0] && importCsv(e.target.files[0])} /></label>}
+          <button className="btn-ghost" onClick={() => downloadWithAuth(`/api/admin/stickers.zip${filterArea ? `?area=${filterArea}` : ''}`, `stiker-${filterArea || 'semua'}.zip`)}>Unduh semua stiker (ZIP)</button>
+          {ctx.privileged && narrow && <p className="text-xs text-charcoal/70 px-1">Format CSV: <code className="break-all">code;name;area;city;address;lat;lng;priceZone</code>. Kode yang sudah ada akan diperbarui.</p>}
+        </MoreMenu>
       </div>
-      {ctx.privileged && <p className="text-xs text-charcoal/60">Format CSV impor: <code>code;name;area;city;address;lat;lng;priceZone</code> (pemisah koma atau titik koma). Kode yang sudah ada akan diperbarui.</p>}
+      {ctx.privileged && !narrow && <p className="text-xs text-charcoal/70">Format CSV impor: <code>code;name;area;city;address;lat;lng;priceZone</code> (pemisah koma atau titik koma). Kode yang sudah ada akan diperbarui.</p>}
 
       <Table
         cols={[
@@ -100,7 +104,7 @@ export default function Outlets({ ctx }) {
               <Field label="Lat"><input className="input" value={editing.lat ?? ''} onChange={(e) => setEditing({ ...editing, lat: e.target.value })} placeholder="-6.9175" /></Field>
               <Field label="Lng"><input className="input" value={editing.lng ?? ''} onChange={(e) => setEditing({ ...editing, lng: e.target.value })} placeholder="107.6098" /></Field>
             </div>
-            <div className="flex items-center justify-between gap-2 text-xs text-charcoal/60">
+            <div className="flex items-center justify-between gap-2 text-xs text-charcoal/70">
               <span>{editing.lat === '' || editing.lat == null ? '⚠ Tanpa koordinat, scan dari jauh tidak bisa dicegah di gerobak ini.' : 'Dipakai untuk menolak scan dari luar radius.'}</span>
               <button type="button" className="underline text-deep font-bold whitespace-nowrap" onClick={() => navigator.geolocation?.getCurrentPosition(
                 (p) => setEditing((e) => ({ ...e, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })),
@@ -116,7 +120,7 @@ export default function Outlets({ ctx }) {
         <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={() => setDetail(null)}>
           <div className="card w-full max-w-2xl space-y-3 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start gap-3">
-              <div><div className="font-extrabold text-lg">{detail.outlet.name}</div><div className="text-xs text-charcoal/60">{detail.outlet.code} · {detail.outlet.area} · 30 hari terakhir</div>
+              <div><div className="font-extrabold text-lg">{detail.outlet.name}</div><div className="text-xs text-charcoal/70">{detail.outlet.code} · {detail.outlet.area} · 30 hari terakhir</div>
                 <div className="text-xs mt-1 break-all">URL QR: <code>{detail.outlet.url}</code>{detail.outlet.qrRotatedAt ? ` · QR diganti ${fmtTanggal(detail.outlet.qrRotatedAt)}` : ''}</div></div>
               <div className="flex gap-2">
                 {ctx.privileged && <button className="btn-ghost" onClick={() => { setEditing({ ...detail.outlet }); setDetail(null) }}>Edit</button>}
@@ -124,15 +128,15 @@ export default function Outlets({ ctx }) {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="card"><div className="text-xs text-charcoal/60">Stamp</div><div className="text-xl font-extrabold text-brand">{detail.stamps}</div></div>
-              <div className="card"><div className="text-xs text-charcoal/60">Member unik</div><div className="text-xl font-extrabold text-brand">{detail.members}</div></div>
-              <div className="card"><div className="text-xs text-charcoal/60">Rating</div><div className="text-xl font-extrabold text-brand">{detail.avgRating ?? '–'}</div></div>
+              <div className="card"><div className="text-xs text-charcoal/70">Stamp</div><div className="text-xl font-extrabold text-brand">{detail.stamps}</div></div>
+              <div className="card"><div className="text-xs text-charcoal/70">Member unik</div><div className="text-xl font-extrabold text-brand">{detail.members}</div></div>
+              <div className="card"><div className="text-xs text-charcoal/70">Rating</div><div className="text-xl font-extrabold text-brand">{detail.avgRating ?? '–'}</div></div>
             </div>
             <div>
               <div className="text-sm font-bold mb-1">Heatmap hari × jam</div>
               <div className="overflow-x-auto"><table className="text-[10px]"><tbody>
                 {detail.heatmap.map((r) => <tr key={r.day}><td className="pr-2 whitespace-nowrap">{tgl(r.day, false)}</td>{r.hours.map((n, h) => <td key={h} title={`${h}.00: ${n}`} style={{ background: n ? `rgba(215,25,31,${Math.min(1, 0.15 + n / 10)})` : '#F3EEEE' }} className="w-4 h-4 border border-white" />)}</tr>)}
-                {detail.heatmap.length === 0 && <tr><td className="text-charcoal/60">Belum ada stamp.</td></tr>}
+                {detail.heatmap.length === 0 && <tr><td className="text-charcoal/70">Belum ada stamp.</td></tr>}
               </tbody></table></div>
             </div>
             {(
@@ -153,7 +157,7 @@ export default function Outlets({ ctx }) {
             {detail.transactions.length > 0 && <div className="text-xs text-charcoal/70">Transaksi tercatat: {detail.transactions.map((t) => `${tgl(t.day, false)}: ${t.transactions ?? '–'} trx / ${t.rewardsGiven ?? '–'} hadiah`).join(' · ')}</div>}
             <div>
               <div className="text-sm font-bold mb-1">Feedback terbaru</div>
-              {detail.feedback.length === 0 && <div className="text-sm text-charcoal/60">Belum ada.</div>}
+              {detail.feedback.length === 0 && <div className="text-sm text-charcoal/70">Belum ada.</div>}
               {detail.feedback.slice(0, 10).map((f, i) => <div key={i} className="text-sm border-b border-line py-1">{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)} {f.tag || ''} {f.comment ? `— “${f.comment}”` : ''}</div>)}
             </div>
           </div>
