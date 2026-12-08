@@ -30,6 +30,11 @@ async def lifespan(app: FastAPI):
         log.warning("DEFAULT_ADMIN_PIN masih 1234 — ganti sebelum pilot (PIN admin pertama dibuat dari nilai ini).")
     if config.metrics_api_key.startswith("ganti-"):
         log.warning("METRICS_API_KEY masih nilai bawaan — ganti sebelum integrasi dashboard lain.")
+    try:
+        from .services.jobs import notify_updates
+        await notify_updates()
+    except Exception as e:  # noqa: BLE001
+        log.warning("Notifikasi pembaruan dilewati: %s", e)
     scheduler = None
     if config.enable_scheduler:
         scheduler = build_scheduler()

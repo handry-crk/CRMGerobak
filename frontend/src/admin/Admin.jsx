@@ -1,3 +1,4 @@
+import { fmtTanggal } from '../api.js'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from '../api.js'
@@ -47,17 +48,25 @@ const NAV = [
 
 export default function Admin() {
   const [user, setUser] = useState(getAdmin()?.user || null)
-  const FALLBACK_META = { areas: ['Jakarta', 'Bandung', 'Bekasi', 'Depok', 'Bogor', 'Tangsel', 'Tangerang'], roles: ['Manager', 'Marketing Team Leader', 'CRM Lead', 'Area', 'Viewer'] }
+  const FALLBACK_META = { areas: ['Jakarta', 'Bandung', 'Bekasi', 'Depok', 'Bogor', 'Tangsel', 'Tangerang'], roles: ['Manager', 'Marketing Team Leader', 'CRM Lead', 'Area'] }
   const [meta, setMeta] = useState(FALLBACK_META)
   const [toast, setToast] = useState('')
+  const [upd, setUpd] = useState(null)       // riwayat pembaruan sistem
+  const [showUpd, setShowUpd] = useState(false)
 
   useEffect(() => {
     if (!user) return
     adminApi('/api/admin/me').then(setUser).catch(() => { setAdmin(null); setUser(null) })
     adminApi('/api/admin/meta').then((m) => setMeta({ ...FALLBACK_META, ...m })).catch(() => {})
+    adminApi('/api/admin/updates').then(setUpd).catch(() => {})
   }, [user?.id])
 
   function notify(msg) { setToast(msg); setTimeout(() => setToast(''), 2500) }
+
+  function closeUpdates() {
+    setShowUpd(false)
+    if (upd?.unread) adminApi('/api/admin/updates/seen', { method: 'POST' }).then(() => setUpd((u) => ({ ...u, unread: 0, items: u.items.map((i) => ({ ...i, isNew: false })) }))).catch(() => {})
+  }
 
   if (!user) return <Login onLogin={setUser} />
   const privileged = ['Manager', 'Marketing Team Leader', 'CRM Lead'].includes(user.role)
@@ -70,6 +79,7 @@ export default function Admin() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div><div className="text-[10px] font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
           <div className="text-right text-xs"><div className="font-bold">{user.name}</div><div className="opacity-80">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div>
+            <button className="underline mt-0.5 mr-3" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}>🔔 Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold no-underline inline-block">{upd.unread}</span> : null}</button>
             <a className="underline mt-0.5 mr-3" href="/demo/s/baru" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁 Lihat sebagai customer</a>
             <button className="underline mt-0.5" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button></div>
         </div>
@@ -79,6 +89,11 @@ export default function Admin() {
           ))}
         </nav>
       </header>
+      {upd?.unread > 0 && !showUpd && (
+        <button className="block w-full bg-charcoal text-white text-sm text-center py-2 px-3" onClick={() => setShowUpd(true)}>
+          🔔 <b>{upd.unread} pembaruan sistem baru</b>: {upd.items[0].title}. <u>Lihat</u>
+        </button>
+      )}
       {user.mustChangePin && <div className="bg-tint text-deep text-sm font-bold text-center py-2">PIN kamu masih PIN sementara — ganti di Pengaturan → Ganti PIN saya.</div>}
       <main className="max-w-6xl mx-auto p-4">
         <Routes>
@@ -93,6 +108,20 @@ export default function Admin() {
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
+      {showUpd && upd && (
+        <div className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={closeUpdates}>
+          <div className="card w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4" role="dialog" aria-modal="true" aria-label="Pembaruan sistem" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between"><div className="font-extrabold text-lg">Pembaruan sistem</div><button className="btn-ghost min-h-[40px]" onClick={closeUpdates}>Tutup</button></div>
+            {upd.items.map((e) => (
+              <div key={e.id} className={`border-l-4 pl-3 ${e.isNew ? 'border-brand' : 'border-line'}`}>
+                <div className="text-xs text-charcoal/60">{fmtTanggal(e.date)}{e.isNew && <span className="ml-2 font-bold text-brand uppercase">Baru</span>}</div>
+                <div className="font-bold">{e.title}</div>
+                <ul className="list-disc pl-5 text-sm text-charcoal/80 mt-1 space-y-0.5">{e.items.map((i) => <li key={i}>{i}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <Toast msg={toast} />
     </div>
   )

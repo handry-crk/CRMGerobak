@@ -76,9 +76,9 @@ const SECTIONS = [
       <tbody>
         <tr className="border-b border-line"><td className="py-1 pr-3 font-bold whitespace-nowrap">Manager</td><td>Semua, termasuk akun admin, reset PIN, job, hapus data uji, ekspor nomor lengkap.</td></tr>
         <tr className="border-b border-line"><td className="py-1 pr-3 font-bold whitespace-nowrap">Marketing Team Leader, CRM Lead</td><td>Operasional: pengaturan program, member, voucher &amp; campaign, nomor crew, ekspor (nomor disamarkan).</td></tr>
-        <tr className="border-b border-line"><td className="py-1 pr-3 font-bold whitespace-nowrap">Area</td><td>Melihat gerobak di areanya dan mengisi transaksi harian. Nomor disamarkan.</td></tr>
-        <tr><td className="py-1 pr-3 font-bold whitespace-nowrap">Viewer</td><td>Melihat saja. Nomor disamarkan, tanpa ekspor.</td></tr>
+        <tr><td className="py-1 pr-3 font-bold whitespace-nowrap">Area</td><td>Melihat gerobak di areanya dan mengisi transaksi harian. Nomor disamarkan, tanpa ekspor.</td></tr>
       </tbody></table></div>],
+    ['Notifikasi pembaruan sistem', 'update versi baru lonceng changelog', () => <>Setiap ada perubahan pada sistem, muncul pita hitam di atas dashboard dan angka di tombol <b>🔔 Pembaruan</b>. Buka untuk membaca apa yang berubah; setelah ditutup, tandanya hilang untuk akun Anda. Ringkasannya juga dikirim ke email admin bila email sudah diatur.</>],
     ['Lupa PIN atau akun terkunci', 'pin lupa terkunci reset', () => <>5 kali PIN salah mengunci akun 15 menit. Manager bisa menekan <b>Reset PIN</b> di Pengaturan → Admin; PIN sementara tampil sekali dan pemilik akun diminta menggantinya.</>],
   ]],
 ]

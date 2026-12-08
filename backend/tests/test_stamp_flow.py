@@ -186,7 +186,7 @@ async def test_admin_roles_area_and_masking(client, admin, outlets):
     # Buat user Area Bandung & Viewer
     r = await client.post("/api/admin/users", json={"name": "Area Bdg", "role": "Area", "areas": ["Bandung"], "pin": "2222"}, headers=admin)
     assert r.status_code == 200
-    r = await client.post("/api/admin/users", json={"name": "Viewer", "role": "Viewer", "pin": "3333"}, headers=admin)
+    r = await client.post("/api/admin/users", json={"name": "Viewer", "role": "Area", "areas": ["Bandung", "Depok", "Jakarta"], "pin": "3333"}, headers=admin)
     assert r.status_code == 200
     area_tok = (await client.post("/api/admin/login", json={"name": "Area Bdg", "pin": "2222"})).json()["token"]
     view_tok = (await client.post("/api/admin/login", json={"name": "Viewer", "pin": "3333"})).json()["token"]
@@ -318,12 +318,12 @@ async def test_manager_full_access_crm_lead_operational(client, admin, outlets):
     assert (await client.post("/api/admin/staff", json={"phone": "08990000111", "name": "Crew"}, headers=lead)).status_code == 200
     assert (await client.get("/api/admin/export/members.csv", headers=lead)).status_code == 200
     # CRM Lead: tidak boleh kelola admin & job
-    assert (await client.post("/api/admin/users", json={"name": "X", "role": "Viewer", "pin": "1111"}, headers=lead)).status_code == 403
+    assert (await client.post("/api/admin/users", json={"name": "X", "role": "Area", "areas": ["Bandung"], "pin": "1111"}, headers=lead)).status_code == 403
     assert (await client.post("/api/admin/jobs/backup/run", headers=lead)).status_code == 403
 
 
 async def test_reset_pin_and_change_own_pin(client, admin):
-    r = await client.post("/api/admin/users", json={"name": "Rani", "role": "Viewer", "pin": "5555"}, headers=admin)
+    r = await client.post("/api/admin/users", json={"name": "Rani", "role": "Area", "areas": ["Bandung"], "pin": "5555"}, headers=admin)
     uid = r.json()["id"]
     # kunci akun Rani dulu
     for _ in range(5):
@@ -345,7 +345,7 @@ async def test_reset_pin_and_change_own_pin(client, admin):
 
 
 async def test_create_user_requires_pin(client, admin):
-    r = await client.post("/api/admin/users", json={"name": "Tanpa PIN", "role": "Viewer"}, headers=admin)
+    r = await client.post("/api/admin/users", json={"name": "Tanpa PIN", "role": "Area", "areas": ["Bandung"]}, headers=admin)
     assert r.status_code == 422 and r.json()["detail"]["code"] == "pin_required"
     r = await client.post("/api/admin/users", json={"name": "Area Kosong", "role": "Area", "pin": "1111"}, headers=admin)
     assert r.status_code == 422 and r.json()["detail"]["code"] == "area_required"
@@ -357,7 +357,7 @@ async def test_marketing_team_leader_role(client, admin):
     h = {"Authorization": f"Bearer {(await client.post('/api/admin/login', json={'name': 'Kintan Asokawati', 'pin': '8888'})).json()['token']}"}
     assert (await client.get("/api/admin/settings", headers=h)).status_code == 200
     assert (await client.get("/api/admin/export/members.csv", headers=h)).status_code == 200
-    assert (await client.post("/api/admin/users", json={"name": "X", "role": "Viewer", "pin": "1111"}, headers=h)).status_code == 403
+    assert (await client.post("/api/admin/users", json={"name": "X", "role": "Area", "areas": ["Bandung"], "pin": "1111"}, headers=h)).status_code == 403
 
 
 async def test_campaign_max_issue_and_specific_numbers_and_wipe(client, admin, outlets):
@@ -448,3 +448,23 @@ async def test_security_headers_spoofed_ip_and_session_revocation(client, admin)
     # logout mematikan token di server
     assert (await client.post("/api/admin/logout", headers=admin)).status_code == 200
     assert (await client.get("/api/admin/me", headers=admin)).status_code == 401
+
+
+async def test_role_viewer_dihapus_dan_notifikasi_pembaruan(client, admin):
+    from app import db as dbmod2
+    from app.changelog import LATEST_ID
+    r = await client.post("/api/admin/users", json={"name": "Lihat Saja", "role": "Viewer", "pin": "7412"}, headers=admin)
+    assert r.status_code == 422
+    assert "Viewer" not in (await client.get("/api/admin/meta", headers=admin)).json()["roles"]
+    # akun Viewer lama dinonaktifkan saat start
+    db = dbmod2.get_db()
+    from app.utils import hash_pin
+    await db.admin_users.insert_one({"_id": "adm_old", "name": "Lama", "role": "Viewer", "areas": [], "pinHash": hash_pin("7412"), "active": True, "failedAttempts": 0, "lockedUntil": None})
+    await dbmod2.bootstrap(db)
+    assert (await db.admin_users.find_one({"_id": "adm_old"}))["active"] is False
+    assert (await client.post("/api/admin/login", json={"name": "Lama", "pin": "7412"})).status_code in (401, 403)
+    # notifikasi pembaruan: belum dibaca → dibaca
+    u = (await client.get("/api/admin/updates", headers=admin)).json()
+    assert u["unread"] == len(u["items"]) >= 1 and u["latest"] == LATEST_ID and u["items"][0]["isNew"]
+    await client.post("/api/admin/updates/seen", headers=admin)
+    assert (await client.get("/api/admin/updates", headers=admin)).json()["unread"] == 0

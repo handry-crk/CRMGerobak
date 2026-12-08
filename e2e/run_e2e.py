@@ -92,7 +92,7 @@ async def main(base: str, chrome: str, shots: str):
         await step("Admin: ubah & simpan pengaturan", t_settings())
 
         async def t_users():
-            for name, role, pin, area in [("Lead CRM", "CRM Lead", "2222", None), ("Area Bdg", "Area", "3333", "Bandung"), ("Viewer", "Viewer", "4444", None)]:
+            for name, role, pin, area in [("Lead CRM", "CRM Lead", "2222", None), ("Area Bdg", "Area", "3333", "Bandung"), ("Area Dua", "Area", "4444", "Bandung")]:
                 await ad.click('button:has-text("+ Admin")')
                 await ad.fill('form label:has-text("Nama") >> nth=-1 >> input', name) if False else await ad.locator('label:has-text("Nama") input').last.fill(name)
                 await ad.select_option('label:has-text("Role") select', role)
@@ -104,7 +104,7 @@ async def main(base: str, chrome: str, shots: str):
                 await ad.wait_for_timeout(300)
             await expect(ad.locator("text=Lead CRM").first).to_be_visible()
             await ad.screenshot(path=f"{shots}/a02_admins.png", full_page=True)
-        await step("Admin: buat akun CRM Lead, Area Bandung, Viewer", t_users())
+        await step("Admin: buat akun CRM Lead dan dua akun Area", t_users())
 
         async def t_outlet_create():
             await ad.click('a:has-text("Outlet & QR")')
@@ -188,6 +188,18 @@ async def main(base: str, chrome: str, shots: str):
             await ad.click('button:text-is("Terbitkan")')
             await ad.wait_for_selector("text=Campaign E2E-01")
         await step("Admin: terbitkan campaign voucher (segmen semua)", t_campaign())
+
+        async def t_updates():
+            await ad.wait_for_selector("text=pembaruan sistem baru")
+            await ad.click("text=pembaruan sistem baru")
+            await ad.wait_for_selector('[aria-label="Pembaruan sistem"] >> text=role Viewer dihapus')
+            await ad.screenshot(path=f"{shots}/a_pembaruan.png")
+            await ad.click('[aria-label="Pembaruan sistem"] >> button:has-text("Tutup")')
+            await ad.wait_for_timeout(600)
+            await ad.reload()
+            await ad.wait_for_selector("text=🔔 Pembaruan")
+            assert await ad.locator("text=pembaruan sistem baru").count() == 0
+        await step("Admin: notifikasi pembaruan sistem muncul, dibaca, lalu hilang", t_updates())
 
         async def t_guides():
             await ad.click('a:has-text("Panduan")')
@@ -369,14 +381,14 @@ async def main(base: str, chrome: str, shots: str):
 
         async def t_viewer_role():
             await admin_logout()
-            await admin_login("Viewer", "4444")
+            await admin_login("Area Dua", "4444")
             await ad.click('a:has-text("Member")')
             await ad.wait_for_selector("text=****")
             assert await ad.locator('button:has-text("Ekspor CSV")').count() == 0
             await ad.click('a:has-text("Pengaturan")')
             await ad.wait_for_selector("text=Ganti PIN saya")
             assert await ad.locator("text=Program stamp").count() == 0
-        await step("Admin (Viewer): nomor dimasker, tanpa ekspor, Pengaturan hanya Ganti PIN saya", t_viewer_role())
+        await step("Admin (Area): nomor dimasker, tanpa ekspor, Pengaturan hanya Ganti PIN saya", t_viewer_role())
 
         async def t_reset_pin():
             await admin_logout()
@@ -384,20 +396,20 @@ async def main(base: str, chrome: str, shots: str):
             await ad.click('a:has-text("Pengaturan")')
             await ad.wait_for_selector("text=Program stamp")
             ad.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
-            await ad.locator('tr:has-text("Viewer") button:has-text("Reset PIN")').click()
-            await ad.wait_for_selector("text=PIN sementara untuk Viewer")
+            await ad.locator('tr:has-text("Area Dua") button:has-text("Reset PIN")').click()
+            await ad.wait_for_selector("text=PIN sementara untuk Area Dua")
             pin = (await ad.locator("div.tracking-\\[0\\.3em\\]").inner_text()).strip()
             assert len(pin) == 6, pin
             await ad.click('button:has-text("Selesai")')
             await admin_logout()
-            await admin_login("Viewer", pin)
+            await admin_login("Area Dua", pin)
             await ad.wait_for_selector("text=PIN sementara")
             await ad.click('a:has-text("Pengaturan")')
             await ad.fill('label:has-text("PIN lama") input', pin)
             await ad.fill('label:has-text("PIN baru") input', "7777")
             await ad.click('button:has-text("Simpan PIN baru")')
             await ad.wait_for_selector("text=PIN kamu diganti")
-        await step("Admin: Manager reset PIN Viewer → login PIN sementara → Viewer ganti PIN sendiri", t_reset_pin())
+        await step("Admin: Manager reset PIN akun Area → login PIN sementara → ganti PIN sendiri", t_reset_pin())
 
         # ============ LOKASI & PRIVASI ============
         JKT, BRAGA, DAGO = ({"latitude": -6.2, "longitude": 106.8166, "accuracy": 20}, {"latitude": -6.9175, "longitude": 107.6098, "accuracy": 20}, {"latitude": -6.8853, "longitude": 107.6134, "accuracy": 20})

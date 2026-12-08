@@ -98,6 +98,22 @@ async def me(user: dict = Depends(current_admin)):
     return admin_public(user)
 
 
+@router.get("/updates")
+async def updates(user: dict = Depends(current_admin)):
+    """Riwayat pembaruan sistem + mana yang belum dibaca admin ini."""
+    from ..changelog import CHANGELOG, LATEST_ID
+    seen = int(user.get("updatesSeen") or 0)
+    return {"latest": LATEST_ID, "seen": seen, "unread": sum(1 for e in CHANGELOG if e["id"] > seen),
+            "items": [{**e, "isNew": e["id"] > seen} for e in CHANGELOG]}
+
+
+@router.post("/updates/seen")
+async def updates_seen(user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
+    from ..changelog import LATEST_ID
+    await db.admin_users.update_one({"_id": user["_id"]}, {"$set": {"updatesSeen": LATEST_ID}})
+    return {"ok": True, "seen": LATEST_ID}
+
+
 @router.get("/meta")
 async def meta(user: dict = Depends(current_admin)):
     return {"areas": list(AREAS), "roles": list(ADMIN_ROLES), "publicBaseUrl": config.public_base_url}

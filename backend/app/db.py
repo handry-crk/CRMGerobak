@@ -47,7 +47,7 @@ DEFAULT_SETTINGS: dict = {
     "flagDeviceThreshold": 3,
 }
 
-ADMIN_ROLES = ("Manager", "Marketing Team Leader", "CRM Lead", "Area", "Viewer")  # Manager = akses penuh; Marketing Team Leader & CRM Lead = operasional
+ADMIN_ROLES = ("Manager", "Marketing Team Leader", "CRM Lead", "Area")  # Manager = akses penuh; Marketing Team Leader & CRM Lead = operasional
 AREAS = ("Jakarta", "Bandung", "Bekasi", "Depok", "Bogor", "Tangsel", "Tangerang")
 SOURCES = ("Lewat gerobak", "Instagram", "TikTok", "Teman", "GoFood/GrabFood", "Lainnya")
 # Skala kepuasan 1–5 dengan emoji & label; dikelompokkan: 1–2 Tidak puas, 3 Biasa, 4–5 Puas
@@ -167,6 +167,11 @@ async def bootstrap(db: AsyncIOMotorDatabase) -> None:
             "Segera hapus variabel RESET_ADMIN_PIN setelah berhasil login.", "ditemukan" if res.matched_count else "akun belum ada, dibuat baru")
     # Akun bawaan selalu Manager (migrasi dari versi awal yang memakai CRM Lead)
     await db.admin_users.update_one({"_id": "adm_default", "role": {"$ne": "Manager"}}, {"$set": {"role": "Manager"}})
+    # Role Viewer sudah dihapus: akun lama dinonaktifkan (hak aksesnya tidak dinaikkan diam-diam) dan sesinya dicabut
+    legacy = [u["_id"] async for u in db.admin_users.find({"role": "Viewer", "active": {"$ne": False}}, {"_id": 1})]
+    if legacy:
+        await db.admin_users.update_many({"_id": {"$in": legacy}}, {"$set": {"active": False, "deactivatedReason": "Role Viewer dihapus"}})
+        await db.admin_sessions.delete_many({"userId": {"$in": legacy}})
     if await db.admin_users.count_documents({}) == 0:
         await db.admin_users.insert_one(
             {

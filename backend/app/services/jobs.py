@@ -61,6 +61,25 @@ async def _recipients(db: AsyncIOMotorDatabase, settings: dict) -> list[str]:
     return [e for e in emails if e]
 
 
+async def notify_updates() -> dict:
+    """Dipanggil saat aplikasi start: kirim email ke admin untuk entri pembaruan yang belum pernah diumumkan."""
+    from ..changelog import CHANGELOG, LATEST_ID
+    db = get_db()
+    state = await db.job_log.find_one({"_id": "changelog_notified"})
+    done = int((state or {}).get("id") or 0)
+    if done >= LATEST_ID:
+        return {"skipped": True}
+    new = [e for e in CHANGELOG if e["id"] > done]
+    body = "".join(f"<h3 style='margin-bottom:4px'>{e['title']}</h3><ul>" + "".join(f"<li>{i}</li>" for i in e["items"]) + "</ul>" for e in new)
+    sent = False
+    try:
+        sent = send_email(await _recipients(db, await get_settings(db)), f"[Stamp Bojot] {len(new)} pembaruan sistem", _wrap("Pembaruan sistem", body))
+    except Exception as e:  # noqa: BLE001
+        log.warning("Email pembaruan gagal dikirim: %s", e)
+    await db.job_log.update_one({"_id": "changelog_notified"}, {"$set": {"id": LATEST_ID, "at": iso(now_utc()), "emailSent": sent}}, upsert=True)
+    return {"announced": [e["id"] for e in new], "emailSent": sent}
+
+
 async def job_voucher_activate(force: bool = False) -> dict:
     db = get_db()
     if not await _once_per_day(db, "voucher_activate", force):

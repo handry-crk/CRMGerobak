@@ -135,7 +135,7 @@ export default function Outlets({ ctx }) {
                 {detail.heatmap.length === 0 && <tr><td className="text-charcoal/60">Belum ada stamp.</td></tr>}
               </tbody></table></div>
             </div>
-            {ctx.user.role !== 'Viewer' && (
+            {(
               <form onSubmit={saveTx} className="flex flex-wrap gap-2 items-end">
                 <Field label="Tanggal"><DateField value={tx.day} onChange={(v) => setTx({ ...tx, day: v })} /></Field>
                 <Field label="Transaksi (POS)"><input className="input" inputMode="numeric" value={tx.transactions} onChange={(e) => setTx({ ...tx, transactions: e.target.value })} /></Field>

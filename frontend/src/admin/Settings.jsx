@@ -189,11 +189,11 @@ export default function Settings({ ctx }) {
 
       <div className="card space-y-3">
         <div className="font-extrabold">Admin</div>
-        <Table cols={[{ key: 'name', label: 'Nama' }, { key: 'role', label: 'Role' }, { key: 'areas', label: 'Area', render: (x) => x.areas?.join(', ') || '–' }, { key: 'email', label: 'Email' }, { key: 'active', label: 'Status', render: (x) => (x.active ? 'Aktif' : 'Nonaktif') },
-          { key: 'act', label: '', render: (x) => ctx.manager && <span className="flex gap-2 flex-wrap"><button className="underline text-deep" onClick={() => setU({ ...x, pin: '' })}>Edit</button>
+        <Table cols={[{ key: 'name', label: 'Nama' }, { key: 'role', label: 'Role', render: (x) => (x.role === 'Viewer' ? 'Viewer (dihapus, pilih role baru)' : x.role) }, { key: 'areas', label: 'Area', render: (x) => x.areas?.join(', ') || '–' }, { key: 'email', label: 'Email' }, { key: 'active', label: 'Status', render: (x) => (x.active ? 'Aktif' : 'Nonaktif') },
+          { key: 'act', label: '', render: (x) => ctx.manager && <span className="flex gap-2 flex-wrap"><button className="underline text-deep" onClick={() => setU({ ...x, pin: '', role: ctx.meta.roles.includes(x.role) ? x.role : 'Area' })}>Edit</button>
             <button className="underline text-deep" onClick={() => resetPin(x)}>Reset PIN</button>
             {x.id !== ctx.user.id && <button className="underline text-brand" onClick={async () => { await adminApi(`/api/admin/users/${x.id}/toggle-active`, { method: 'POST' }); load() }}>{x.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}</span> }]} rows={users} />
-        {ctx.manager && <button className="btn-ghost" onClick={() => setU({ name: '', role: 'Viewer', areas: [], pin: '', email: '' })}>+ Admin</button>}
+        {ctx.manager && <button className="btn-ghost" onClick={() => setU({ name: '', role: 'Area', areas: [], pin: '', email: '' })}>+ Admin</button>}
         {!ctx.manager && <p className="text-xs text-charcoal/60">Hanya Manager yang bisa menambah/mengubah akun admin.</p>}
       </div>
 

@@ -1,0 +1,31 @@
+"""Riwayat pembaruan sistem. Tambahkan entri BARU DI ATAS dengan id naik setiap kali ada perubahan yang dirilis.
+Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
+
+CHANGELOG: list[dict] = [
+    {"id": 6, "date": "2026-12-08", "title": "Notifikasi pembaruan & role Viewer dihapus", "items": [
+        "Setiap pembaruan sistem kini muncul sebagai notifikasi di dashboard (ikon lonceng) dan dikirim ke email admin bila email sudah diatur.",
+        "Role Viewer dihapus. Akun Viewer lama dinonaktifkan; Manager bisa memberinya role lain di Pengaturan → Admin.",
+    ]},
+    {"id": 5, "date": "2026-12-08", "title": "Menu Panduan untuk admin dan crew", "items": [
+        "Menu Panduan: daftar periksa pilot, rutinitas harian, arti peringatan dan tindakannya.",
+        "Panduan Crew di /panduan-crew: bisa dibuka di HP tanpa login dan dicetak.",
+    ]},
+    {"id": 4, "date": "2026-12-08", "title": "Deteksi GPS palsu", "items": [
+        "Perpindahan lokasi yang mustahil ditolak otomatis dan muncul di Anti-fraud.",
+        "Member dengan 8 stamp atau lebih dalam 14 hari muncul di Ringkasan untuk ditinjau.",
+    ]},
+    {"id": 3, "date": "2026-12-08", "title": "Data pribadi (UU PDP)", "items": [
+        "Halaman Kebijakan Privasi dan tombol Hapus akun saya untuk customer.",
+        "Ekspor member menyamarkan nomor; nomor lengkap hanya Manager dan tercatat di audit log.",
+        "Isi kontak permintaan data di Pengaturan → Data pribadi.",
+    ]},
+    {"id": 2, "date": "2026-12-08", "title": "Scan dari luar gerobak ditolak", "items": [
+        "Stamp hanya masuk bila HP customer berada dalam radius gerobak. Pastikan koordinat tiap gerobak benar.",
+        "Customer tanpa izin lokasi tetap bisa stamp 1 kali per 7 hari.",
+    ]},
+    {"id": 1, "date": "2026-12-08", "title": "Keamanan login diperketat", "items": [
+        "Login admin mengetik nama akun; PIN baru minimal 6 angka.",
+        "Masuk ke akun member dari HP baru wajib nama panggilan yang cocok.",
+    ]},
+]
+LATEST_ID = max(e["id"] for e in CHANGELOG)
