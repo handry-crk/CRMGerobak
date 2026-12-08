@@ -63,9 +63,8 @@ export default function Me() {
     return (
       <main className="cust">
         <Header title="Stamp Bojot" subtitle="Stamp & voucher saya" />
-        <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nama panggilan dan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" requireName />
+        <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nama panggilan dan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" requireName returning />
         <p className="px-4 mt-4 text-xs text-charcoal/60">Belum pernah gabung? Scan QR di gerobak Cimol Bojot AA terdekat ya, Kak.</p>
-        {!isDemo() && <p className="px-4"><Link className="tap-link text-xs" to="/privasi">Kebijakan Privasi</Link></p>}
       </main>
     )
   }

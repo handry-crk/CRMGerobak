@@ -153,7 +153,7 @@ export function tidyPhone(raw) {
 }
 export const phoneOk = (p) => /^08\d{8,11}$/.test(p)
 
-export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = false, submitLabel = 'Ambil stamp', locationNote = false }) {
+export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = false, submitLabel = 'Ambil stamp', locationNote = false, returning = false }) {
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [optIn, setOptIn] = useState(true)
@@ -175,8 +175,11 @@ export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = 
       {phone && !phoneOk(phone) && <div className="mt-1 text-xs text-charcoal/60">Tulis mulai 08, 10–13 angka.</div>}
       {error && <div className="mt-2 text-sm text-brand font-bold">{error}</div>}
       <button className="btn-primary w-full mt-4" disabled={busy || !ready}>{busy ? 'Sebentar…' : submitLabel}</button>
-      <p className="mt-3 text-xs text-charcoal/70">Nomor cuma dipakai buat stamp, voucher &amp; info promo. Nggak ada spam.{locationNote ? ' Izin lokasi cuma buat mastiin Kakak lagi di gerobak.' : ''} Dengan lanjut, Kakak setuju dengan <a className="underline font-bold text-deep" href="/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</p>
-      <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} /> Boleh kirim info promo via WA</label>
+      {returning
+        ? <p className="mt-3 text-xs text-charcoal/70">Nama dan nomor cuma dipakai buat mencocokkan akun Kakak. <a className="underline font-bold text-deep" href="/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a></p>
+        : <p className="mt-3 text-xs text-charcoal/70">Nomor cuma dipakai buat stamp, voucher &amp; info promo. Nggak ada spam.{locationNote ? ' Izin lokasi cuma buat mastiin Kakak lagi di gerobak.' : ''} Dengan lanjut, Kakak setuju dengan <a className="underline font-bold text-deep" href="/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</p>}
+      {/* Pilihan promo hanya saat daftar; member lama mengaturnya di halaman "Stamp & voucher saya" */}
+      {!returning && <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} /> Boleh kirim info promo via WA</label>}
     </form>
   )
 }
