@@ -2,6 +2,11 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 9, "date": "2026-12-08", "title": "Dashboard lebih nyaman di HP", "items": [
+        "Tombol Pembaruan, Lihat sebagai customer/crew, dan Keluar kini tombol besar yang mudah ditekan; Keluar dipisah di kanan atas.",
+        "Menu yang sedang dibuka selalu terlihat, dengan tanda panah bahwa menu bisa digeser.",
+        "Angka voucher tidak lagi bertumpuk; Blokir dan Hapus member dipisah sebagai tindakan berisiko.",
+    ]},
     {"id": 8, "date": "2026-12-08", "title": "Layar penukaran memakai warna CRK", "items": [
         "Layar tukar voucher kini merah bata polos dengan tulisan cream (sebelumnya hijau bergaris). Tanda layar hidup: jam berjalan dengan titik berkedip dan hitungan mundur. Voucher yang sudah dipakai tampil pucat (krem) tanpa jam.",
         "Panduan Crew, simulasi crew, dan tent card sudah disesuaikan. Tent card lama yang menyebut 'layar hijau' perlu dicetak ulang, dan crew perlu diberi tahu.",

@@ -66,8 +66,14 @@ export default function Members({ ctx }) {
                   <button className="btn-ghost" onClick={() => act(`/api/admin/members/${detail.member.id}/adjust-stamps`, { delta: 1 })}>+1 stamp</button>
                   <button className="btn-ghost" onClick={() => act(`/api/admin/members/${detail.member.id}/adjust-stamps`, { delta: -1 })}>−1 stamp</button>
                   <button className="btn-ghost" onClick={() => setMv({ title: 'Voucher permintaan maaf: Cimol Bojot kecil gratis', valueRp: 6000, minSpendRp: 0, validDays: 14 })}>Voucher manual</button>
-                  <button className="btn-ghost" onClick={() => act(`/api/admin/members/${detail.member.id}/block`, {})}>{detail.member.blocked ? 'Buka blokir' : 'Blokir'}</button>
-                  <button className="btn-ghost text-brand" onClick={() => confirm('Hapus & anonimkan member ini?') && act(`/api/admin/members/${detail.member.id}?reason=${encodeURIComponent(reason)}`, null, 'DELETE')}>Hapus (anonimkan)</button>
+                </div>
+                <div className="border-t border-line pt-2 mt-1">
+                  <div className="text-xs font-bold text-brand">Tindakan berisiko</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <button className="btn-ghost !border-brand !text-brand" onClick={() => act(`/api/admin/members/${detail.member.id}/block`, {})}>{detail.member.blocked ? 'Buka blokir' : 'Blokir'}</button>
+                    <button className="btn bg-brand text-white sm:ml-auto" onClick={() => confirm('Hapus member ini? Nomor dan nama dihapus permanen, voucher hangus. Tidak bisa dibatalkan.') && act(`/api/admin/members/${detail.member.id}?reason=${encodeURIComponent(reason)}`, null, 'DELETE')}>Hapus (anonimkan)</button>
+                  </div>
+                  <div className="text-xs text-charcoal/70 mt-1">Hapus tidak bisa dibatalkan: nomor dan nama hilang permanen, voucher hangus.</div>
                 </div>
               </div>
             )}

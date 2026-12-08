@@ -1,6 +1,6 @@
 import { fmtTanggal } from '../api.js'
-import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from '../api.js'
 import { adminApi, getAdmin, setAdmin } from './adminApi.js'
 import Ringkasan from './Ringkasan.jsx'
@@ -51,6 +51,13 @@ export default function Admin() {
   const FALLBACK_META = { areas: ['Jakarta', 'Bandung', 'Bekasi', 'Depok', 'Bogor', 'Tangsel', 'Tangerang'], roles: ['Manager', 'Marketing Team Leader', 'CRM Lead', 'Area'] }
   const [meta, setMeta] = useState(FALLBACK_META)
   const [toast, setToast] = useState('')
+  const navRef = useRef(null)
+  const loc = useLocation()
+  // Tab aktif selalu digulir ke dalam layar (di HP hanya sebagian menu yang muat)
+  useEffect(() => {
+    const el = navRef.current?.querySelector('[aria-current="page"]')
+    el?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [loc.pathname, user?.id])
   const [upd, setUpd] = useState(null)       // riwayat pembaruan sistem
   const [showUpd, setShowUpd] = useState(false)
 
@@ -78,17 +85,27 @@ export default function Admin() {
       <header className="bg-brand text-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div><div className="text-[10px] font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="font-extrabold">Stamp Bojot · Dashboard</div></div>
-          <div className="text-right text-xs"><div className="font-bold">{user.name}</div><div className="opacity-80">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div>
-            <button className="underline mt-0.5 mr-3" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}>🔔 Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold no-underline inline-block">{upd.unread}</span> : null}</button>
-            <a className="underline mt-0.5 mr-3" href="/demo/s/baru" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁 Lihat sebagai customer</a>
-            {privileged && <a className="underline mt-0.5 mr-3" href="/demo/crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar">🧑‍🍳 Lihat sebagai crew</a>}
-            <button className="underline mt-0.5" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button></div>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="opacity-90 truncate">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
+            <button className="hbtn text-xs font-bold !bg-transparent border border-white/60 shrink-0" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button>
+          </div>
         </div>
-        <nav className="max-w-6xl mx-auto px-2 flex gap-1 overflow-x-auto no-scrollbar">
-          {NAV.map(([p, label]) => (
-            <NavLink key={p} to={`/admin/${p}`} end={p === ''} className={({ isActive }) => `whitespace-nowrap px-3 py-2 text-sm font-bold rounded-t-lg ${isActive ? 'bg-white text-brand' : 'text-white/90'}`}>{label}</NavLink>
-          ))}
-        </nav>
+        {/* Aksi akun: satu baris, area sentuh 44 px di HP; Keluar dipisah di ujung kanan */}
+        <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">
+          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}>🔔 Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
+          <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan">👁<span className="sm:hidden w-1" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
+          {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar">🧑‍🍳<span className="sm:hidden w-1" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
+        </div>
+        <div className="relative max-w-6xl mx-auto">
+          <nav ref={navRef} className="px-2 flex gap-1 overflow-x-auto no-scrollbar" aria-label="Menu dashboard">
+            {NAV.map(([p, label]) => (
+              <NavLink key={p} to={`/admin/${p}`} end={p === ''} className={({ isActive }) => `whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isActive ? 'bg-white text-brand' : 'text-white/90'}`}>{label}</NavLink>
+            ))}
+            <span className="shrink-0 w-6 md:hidden" aria-hidden />
+          </nav>
+          {/* tanda menu bisa digeser (hanya layar sempit) */}
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-brand to-transparent md:hidden flex items-center justify-end pr-1 text-white/90 text-lg" aria-hidden>›</div>
+        </div>
       </header>
       {upd?.unread > 0 && !showUpd && (
         <button className="block w-full bg-charcoal text-white text-sm text-center py-2 px-3" onClick={() => setShowUpd(true)}>

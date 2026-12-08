@@ -44,10 +44,10 @@ export default function Vouchers({ ctx }) {
             <div key={t} className="card">
               <div className="text-xs text-charcoal/60 font-bold">{TYPE_LABEL[t] || t}</div>
               <div className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-extrabold text-brand">{s.used || 0}</span><span className="text-sm font-bold">ditukar</span><span className="text-xs text-charcoal/60">({pct}%)</span></div>
-              <div className="mt-2 grid grid-cols-4 gap-1 text-center text-xs">
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-1 gap-y-2 text-center text-[11px] [&>div]:min-w-0">
                 <div><div className="font-extrabold">{issued}</div><div className="text-charcoal/60">terbit</div></div>
                 <div><div className="font-extrabold text-okgreen">{s.active || 0}</div><div className="text-charcoal/60">aktif</div></div>
-                <div><div className="font-extrabold">{s.scheduled || 0}</div><div className="text-charcoal/60">terjadwal</div></div>
+                <div><div className="font-extrabold">{s.scheduled || 0}</div><div className="text-charcoal/60" title="Terjadwal: belum mulai berlaku">jadwal</div></div>
                 <div><div className="font-extrabold text-charcoal/50">{s.expired || 0}</div><div className="text-charcoal/60">hangus</div></div>
               </div>
             </div>
