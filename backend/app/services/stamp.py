@@ -29,6 +29,9 @@ def member_public(m: dict) -> dict:
         "stampsTotal": m.get("stampsTotal", 0),
         "visits": m.get("visits", 0),
         "joinedAt": m.get("joinedAt"),
+        "city": m.get("city"),
+        "rewardsEarned": m.get("rewardsEarned", 0),
+        "memberNo": "SB-" + m["_id"].split("_")[-1][-6:].upper(),  # nomor kartu (bukan data sensitif)
         "optIn": m.get("optIn", True),
         "isStaff": bool(m.get("isStaff")),
         "profileDone": bool(m.get("name")) and bool(m.get("source")),
@@ -310,7 +313,7 @@ async def build_response(
         elif is_new:
             headline = "Stamp pertama dapet, Kak! Makasih udah gabung."
         else:
-            headline = f"Stamp ke-{active} dapet, Kak! {sisa} lagi {settings['rewardTitle'].lower()}."
+            headline = f"Stamp ke-{active} dapet, Kak! {sisa} lagi buat {settings['rewardTitle']}."
     else:
         headline = stamp.get("message") or "Stamp belum bisa diambil sekarang."
 

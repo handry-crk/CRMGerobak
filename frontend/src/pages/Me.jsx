@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, fmtTanggal, getDevice, lastQr, setDevice } from '../api.js'
 import { Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
+import MemberCard from '../components/MemberCard.jsx'
 
 export default function Me() {
   const [data, setData] = useState(null)
@@ -56,10 +57,10 @@ export default function Me() {
   return (
     <main className="max-w-[420px] mx-auto min-h-screen pb-10">
       <Header title={member.name ? `Hai, ${member.name}!` : 'Stamp Bojot'} subtitle={member.maskedPhone} />
-      <section className="px-4 pt-4 text-center">
-        <Dots active={member.stampsActive} total={stampsPerReward} />
-        <div className="mt-3 font-extrabold">{stampsPerReward - member.stampsActive} stamp lagi buat {rewardTitle}</div>
-        <div className="text-xs text-charcoal/60 mt-1">{member.visits} kunjungan · gabung {fmtTanggal(member.joinedAt)}</div>
+      <section className="px-4 pt-3 text-center">
+        <MemberCard member={member} active={member.stampsActive} total={stampsPerReward} rewardTitle={rewardTitle} editable
+          onNameSaved={(m) => setData((d) => ({ ...d, member: { ...d.member, ...m } }))} />
+        <div className="text-xs text-charcoal/60 mt-3">Ketuk kartu untuk lihat & ubah data diri · {member.visits} kunjungan</div>
       </section>
 
       {data.pendingReview && (

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, getDevice, rememberQr, requestId, setDevice } from '../api.js'
 import { Confetti, Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
+import MemberCard from '../components/MemberCard.jsx'
 
 
 function getPosition(timeoutMs = 1500) {
@@ -149,9 +150,10 @@ export default function Scan() {
       {res.rewardIssued && <Confetti />}
       <Header title={outlet.name} subtitle={outlet.area} />
 
-      <section className="px-4 pt-4 text-center">
-        <Dots active={res.rewardIssued ? res.stampsPerReward : res.stampsActive} total={res.stampsPerReward} pop={res.granted} />
-        <h1 className="mt-4 text-2xl font-extrabold leading-tight">{res.headline}</h1>
+      <section className="px-4 pt-3 text-center">
+        <MemberCard member={res.member} active={res.rewardIssued ? res.stampsPerReward : res.stampsActive} total={res.stampsPerReward}
+          rewardTitle={outlet.rewardTitle} justStamped={res.granted} celebrate={res.rewardIssued} />
+        <h1 className="mt-5 text-2xl font-extrabold leading-tight">{res.headline}</h1>
         {res.isNewMember && res.welcomeVoucher && (
           <div className="mt-4 text-left"><VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di bawah dulu ya, Kak." /></div>
         )}
