@@ -6,7 +6,7 @@ from datetime import timedelta
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from ..utils import (
-    day_str, haversine_m, hour_wib, iso, mask_phone, new_id, new_token, normalize_phone, now_utc,
+    add_days, day_str, haversine_m, hour_wib, iso, mask_phone, new_id, new_token, normalize_phone, now_utc,
     parse_iso, today_wib,
 )
 from .voucher import create_reward_voucher, create_welcome_voucher, member_vouchers
@@ -64,6 +64,7 @@ def outlet_public(o: dict, settings: dict) -> dict:
         "feedbackPrompt": settings.get("feedbackPrompt", True),
         "redeemCountdownSec": settings.get("redeemCountdownSec", 180),
         "welcomeVoucher": settings["welcomeVoucher"],
+        "locationCheck": settings.get("geofenceMode", "tolak") == "tolak" and o.get("lat") is not None and o.get("lng") is not None,
     }
 
 
@@ -106,7 +107,10 @@ async def find_or_create_member(
         raise StampError("Nama panggilannya diisi dulu ya, Kak.", "need_name", 422)
     now = now_utc()
     is_staff = await db.staff_numbers.find_one({"phone": phone}) is not None
+    from .privacy import POLICY_VERSION, erased_trace
+    trace = await erased_trace(db, phone)  # nomor ini pernah menghapus akunnya (≤90 hari): tanpa voucher sambutan lagi
     member = {
+        "consentAt": iso(now), "policyVersion": POLICY_VERSION,
         "isStaff": is_staff,
         "_id": new_id("mbr"),
         "phone": phone,
@@ -124,7 +128,7 @@ async def find_or_create_member(
         "lastVisitAt": None,
         "lastOutletId": None,
         "deviceTokens": [],
-        "blocked": False,
+        "blocked": bool(trace and trace.get("blocked")),
         "createdAt": iso(now),
     }
     try:
@@ -135,7 +139,7 @@ async def find_or_create_member(
         if existing:
             return existing, False, None
         raise
-    welcome = None if is_staff else await create_welcome_voucher(db, member["_id"], settings)
+    welcome = None if (is_staff or trace) else await create_welcome_voucher(db, member["_id"], settings)
     return member, True, welcome
 
 
@@ -186,8 +190,20 @@ async def process_stamp(
     ip: str | None = None,
     opt_in: bool | None = None,
     name: str | None = None,
+    acc: float | None = None,
 ) -> dict:
     outlet = await outlet_by_token(db, qr_token)
+
+    # Lokasi: jarak HP ke gerobak. Koordinat HP tidak disimpan, hanya jaraknya.
+    block_mode = settings.get("geofenceMode", "tolak") == "tolak"
+    has_coords = outlet.get("lat") is not None and outlet.get("lng") is not None
+    distance, far = None, False
+    if lat is not None and lng is not None and has_coords:
+        distance = round(haversine_m(lat, lng, float(outlet["lat"]), float(outlet["lng"])))
+        margin = min(max(float(acc or 0), 0.0), 1000.0)  # toleransi ketidakakuratan GPS, dibatasi 1 km
+        far = distance - margin > int(settings["geofenceM"])
+    no_loc = has_coords and (lat is None or lng is None)
+    FAR_MSG = "Stamp cuma bisa diambil di gerobak ya, Kak. Scan lagi pas mampir 😄"
 
     member = await find_member_by_device(db, device_token)
     is_new = False
@@ -198,6 +214,8 @@ async def process_stamp(
                 "needPhone": True,
                 "outlet": outlet_public(outlet, settings),
             }
+        if block_mode and far and not await db.members.find_one({"phone": normalize_phone(phone) or ""}):
+            raise StampError(FAR_MSG, "jauh", 403)  # pendaftaran baru hanya di gerobak
         member, is_new, welcome = await find_or_create_member(db, phone, outlet, settings, opt_in, name)
     elif phone:
         # Perangkat dikenal tapi nomor yang diketik berbeda → pindah ke akun nomor tersebut
@@ -222,6 +240,14 @@ async def process_stamp(
 
     token, device_new = await attach_device(db, member, device_token)
     granted, reason, message = await evaluate_rules(db, member, outlet, settings)
+    if granted and block_mode:
+        if far:
+            granted, reason, message = False, "jauh", FAR_MSG
+        elif no_loc:
+            used = await db.stamps.count_documents({"memberId": member["_id"], "granted": True, "noLocation": True,
+                                                    "day": {"$gte": add_days(today_wib(), -6)}})
+            if used >= int(settings.get("noLocationStampsPer7d", 1)):
+                granted, reason, message = False, "need_location", "Biar stamp-nya masuk, izinkan lokasi dulu ya, Kak. Cuma buat mastiin Kakak lagi di gerobak."
     if granted:
         # Kunci atomik per member-outlet-hari: request kembar yang datang bersamaan hanya satu yang lolos
         try:
@@ -231,11 +257,10 @@ async def process_stamp(
                 granted, reason, message = False, "already_today", "Stamp hari ini di gerobak ini udah masuk, Kak. Besok mampir lagi ya 😄"
 
     flags: list[str] = []
-    distance = None
-    if lat is not None and lng is not None and outlet.get("lat") is not None and outlet.get("lng") is not None:
-        distance = round(haversine_m(lat, lng, float(outlet["lat"]), float(outlet["lng"])))
-        if distance > int(settings["geofenceM"]):
-            flags.append("jauh")
+    if far:
+        flags.append("jauh")
+    if no_loc:
+        flags.append("tanpa_lokasi")
     if device_new:
         flags.append("device_baru")
     if reason == "too_fast":
@@ -259,6 +284,8 @@ async def process_stamp(
         "hour": hour_wib(now),
         "promoCode": promo,
         "distanceM": distance,
+        "accuracyM": round(acc) if acc is not None and distance is not None else None,
+        "noLocation": no_loc,
         "flags": flags,
         "granted": granted,
         "reason": reason,
@@ -271,7 +298,8 @@ async def process_stamp(
     await db.stamps.insert_one(stamp)
 
     reward = None
-    update: dict = {"$set": {"lastVisitAt": iso(now), "lastOutletId": outlet["_id"]}}
+    # Scan yang ditolak karena lokasi bukan kunjungan
+    update: dict = {"$set": {} if reason in ("jauh", "need_location") else {"lastVisitAt": iso(now), "lastOutletId": outlet["_id"]}}
     if granted:
         stamps_active = int(member.get("stampsActive", 0)) + 1
         inc = {"stampsTotal": 1, "visits": 1}
@@ -284,7 +312,10 @@ async def process_stamp(
                 inc["rewardsEarned"] = 1
         update["$set"]["stampsActive"] = stamps_active
         update["$inc"] = inc
-    await db.members.update_one({"_id": member["_id"]}, update)
+    if not update["$set"]:
+        update.pop("$set")
+    if update:
+        await db.members.update_one({"_id": member["_id"]}, update)
     fresh = await db.members.find_one({"_id": member["_id"]})
     return await build_response(db, settings, outlet, fresh, stamp, is_new, welcome, token, reward)
 

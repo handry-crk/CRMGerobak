@@ -100,6 +100,12 @@ export default function Outlets({ ctx }) {
               <Field label="Lat"><input className="input" value={editing.lat ?? ''} onChange={(e) => setEditing({ ...editing, lat: e.target.value })} placeholder="-6.9175" /></Field>
               <Field label="Lng"><input className="input" value={editing.lng ?? ''} onChange={(e) => setEditing({ ...editing, lng: e.target.value })} placeholder="107.6098" /></Field>
             </div>
+            <div className="flex items-center justify-between gap-2 text-xs text-charcoal/60">
+              <span>{editing.lat === '' || editing.lat == null ? '⚠ Tanpa koordinat, scan dari jauh tidak bisa dicegah di gerobak ini.' : 'Dipakai untuk menolak scan dari luar radius.'}</span>
+              <button type="button" className="underline text-deep font-bold whitespace-nowrap" onClick={() => navigator.geolocation?.getCurrentPosition(
+                (p) => setEditing((e) => ({ ...e, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) })),
+                () => ctx.notify('Lokasi tidak terbaca. Izinkan akses lokasi di browser.'), { enableHighAccuracy: true, timeout: 15000 })}>Pakai lokasi saya sekarang</button>
+            </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Aktif</label>
             <div className="grid grid-cols-2 gap-2"><button type="button" className="btn-ghost" onClick={() => setEditing(null)}>Batal</button><button className="btn-primary">Simpan</button></div>
           </form>

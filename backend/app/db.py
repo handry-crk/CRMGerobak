@@ -20,6 +20,11 @@ DEFAULT_SETTINGS: dict = {
     "maxStampsPerDay": 2,
     "minMinutesBetweenStamps": 20,
     "geofenceM": 300,
+    "geofenceMode": "tolak",        # tolak = scan dari luar radius tidak dapat stamp; tandai = hanya dicatat
+    "noLocationStampsPer7d": 1,     # stamp tanpa data lokasi yang masih diterima per member per 7 hari (0 = lokasi selalu wajib)
+    "privacyController": "CRK Group, pengelola Cimol Bojot AA",
+    "privacyContact": "",           # kontak permintaan data pribadi (WA/email), tampil di halaman Kebijakan Privasi
+    "retentionInactiveMonths": 24,  # akun tanpa kunjungan selama ini dihapus otomatis (0 = tidak)
     "welcomeVoucher": {
         "enabled": True,
         "title": "Potongan 3.000",
@@ -194,7 +199,9 @@ SETTING_LABELS = {
     "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
     "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar H+",
     "maxRedemptionsPerOutletPerDay": "Kuota penukaran/gerobak/hari", "maxStampsPerOutletPerDay": "Maks. stamp/outlet/hari",
-    "maxStampsPerDay": "Maks. stamp/hari", "minMinutesBetweenStamps": "Jeda minimal (menit)", "geofenceM": "Geofence (m)",
+    "maxStampsPerDay": "Maks. stamp/hari", "minMinutesBetweenStamps": "Jeda minimal (menit)", "geofenceM": "Radius lokasi (m)",
+    "geofenceMode": "Scan dari luar radius", "noLocationStampsPer7d": "Stamp tanpa lokasi / 7 hari",
+    "privacyController": "Pengendali data", "privacyContact": "Kontak privasi", "retentionInactiveMonths": "Hapus akun tidak aktif (bulan)",
     "redeemCountdownSec": "Hitung mundur tukar (detik)", "feedbackPrompt": "Tanya rating", "feedbackRequired": "Rating wajib",
     "activePromoCode": "Kode promo aktif", "activePromoQuestion": "Pertanyaan promo", "adminEmail": "Email digest",
     "welcomeVoucher.enabled": "Balik Lagi aktif", "welcomeVoucher.title": "Balik Lagi: judul", "welcomeVoucher.valueRp": "Balik Lagi: nilai (Rp)",

@@ -360,7 +360,7 @@ async def import_outlets(file: UploadFile, user: dict = Depends(PRIV), db: Async
 @router.get("/members")
 async def list_members(q: str | None = None, flagged: bool = False, page: int = 1, size: int = 50,
                        user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    query: dict = {}
+    query: dict = {"deletedAt": {"$exists": False}}
     af = area_filter(user)
     if af:
         ids = [o["_id"] async for o in db.outlets.find(af, {"_id": 1})]
@@ -459,10 +459,8 @@ async def delete_member(member_id: str, reason: str = Query(min_length=3), user:
     m = await db.members.find_one({"_id": member_id})
     if not m:
         raise HTTPException(404, {"code": "not_found", "message": "Member tidak ditemukan."})
-    await db.members.update_one({"_id": member_id}, {"$set": {
-        "phone": f"deleted:{member_id}", "name": None, "deviceTokens": [], "optIn": False,
-        "blocked": True, "deletedAt": iso(now_utc())}})
-    await db.vouchers.update_many({"memberId": member_id, "status": {"$in": ["active", "scheduled"]}}, {"$set": {"status": "expired"}})
+    from ..services.privacy import erase_member
+    await erase_member(db, m, user["name"])
     await audit(db, user, "member.delete", member_id, {"reason": reason})
     return {"ok": True}
 
@@ -687,12 +685,17 @@ async def write_settings(body: dict, user: dict = Depends(LEAD), db: AsyncIOMoto
     if "welcomeVoucher" in upd:
         upd["welcomeVoucher"] = {**DEFAULT_SETTINGS["welcomeVoucher"], **(upd["welcomeVoucher"] or {})}
     for k in ("stampsPerReward", "maxStampsPerOutletPerDay", "maxStampsPerDay", "minMinutesBetweenStamps", "geofenceM",
-              "rewardVoucherValidDays", "redeemCountdownSec", "rewardRedeemAfterDays", "maxRedemptionsPerOutletPerDay"):
+              "noLocationStampsPer7d", "retentionInactiveMonths", "rewardVoucherValidDays", "redeemCountdownSec", "rewardRedeemAfterDays", "maxRedemptionsPerOutletPerDay"):
         if k in upd:
             try:
                 upd[k] = int(upd[k])
             except (TypeError, ValueError):
                 raise HTTPException(422, {"code": "bad_value", "message": f"{k} harus angka."})
+    if upd.get("geofenceMode", "tolak") not in ("tolak", "tandai"):
+        raise HTTPException(422, {"code": "bad_value", "message": "geofenceMode harus 'tolak' atau 'tandai'."})
+    for k in ("noLocationStampsPer7d", "retentionInactiveMonths", "geofenceM"):
+        if upd.get(k, 0) < 0:
+            raise HTTPException(422, {"code": "bad_value", "message": f"{k} tidak boleh negatif."})
     if upd.get("stampsPerReward", 5) < 2:
         raise HTTPException(422, {"code": "bad_value", "message": "stampsPerReward minimal 2."})
     before = await get_settings(db)
@@ -830,16 +833,19 @@ def _csv(rows: list[dict], headers: list[str]) -> StreamingResponse:
 
 
 @router.get("/export/{kind}.csv")
-async def export(kind: str, from_: str | None = Query(default=None, alias="from"), to: str | None = None,
+async def export(kind: str, from_: str | None = Query(default=None, alias="from"), to: str | None = None, full: bool = False,
                  user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Nomor WA lengkap hanya untuk Manager dan harus diminta eksplisit (full=1); selain itu disamarkan.
+    if full and user["role"] != "Manager":
+        raise HTTPException(403, {"code": "forbidden", "message": "Ekspor nomor lengkap hanya untuk Manager."})
     from_, to = day_range(from_, to, 89)
     outlets = {o["_id"]: o["code"] async for o in db.outlets.find({}, {"code": 1})}
     if kind == "members":
-        rows = [{"id": m["_id"], "phone": m["phone"], "name": m.get("name"), "city": m.get("city"), "source": m.get("source"),
+        rows = [{"id": m["_id"], "phone": m["phone"] if full else mask_phone(m["phone"]), "name": m.get("name"), "city": m.get("city"), "source": m.get("source"),
                  "joinedAt": m.get("joinedAt"), "firstOutlet": outlets.get(m.get("firstOutletId")), "visits": m.get("visits", 0),
                  "stampsActive": m.get("stampsActive", 0), "stampsTotal": m.get("stampsTotal", 0), "rewardsEarned": m.get("rewardsEarned", 0),
                  "lastVisitAt": m.get("lastVisitAt"), "optIn": m.get("optIn", True), "blocked": m.get("blocked", False)}
-                async for m in db.members.find({})]
+                async for m in db.members.find({"deletedAt": {"$exists": False}})]
         resp = _csv(rows, list(rows[0].keys()) if rows else ["id"])
     elif kind == "stamps":
         rows = [{"id": s["_id"], "at": s["at"], "day": s["day"], "hour": s.get("hour"), "memberId": s["memberId"], "outlet": s.get("outletCode"),
@@ -859,8 +865,8 @@ async def export(kind: str, from_: str | None = Query(default=None, alias="from"
         resp = _csv(rows, ["id", "memberId", "type", "title", "valueRp", "validFrom", "validTo", "status", "usedAt", "usedOutlet", "campaignCode"])
     else:
         raise HTTPException(404, {"code": "not_found", "message": "Jenis export tidak dikenal."})
-    resp.headers["Content-Disposition"] = f'attachment; filename="{kind}-{from_}-{to}.csv"'
-    await audit(db, user, f"export.{kind}", None, {"from": from_, "to": to})
+    resp.headers["Content-Disposition"] = f'attachment; filename="{kind}{"-NOMOR-LENGKAP-RAHASIA" if full and kind == "members" else ""}-{from_}-{to}.csv"'
+    await audit(db, user, f"export.{kind}", None, {"from": from_, "to": to, "nomorLengkap": bool(full and kind == "members"), "baris": len(rows)})
     return resp
 
 

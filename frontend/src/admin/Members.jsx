@@ -29,7 +29,10 @@ export default function Members({ ctx }) {
       <div className="flex flex-wrap gap-2 items-end">
         <Field label="Cari nomor / nama"><input className="input" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="0812… atau nama" /></Field>
         <div className="text-sm text-charcoal/60 pb-3">{data.total} member</div>
-        {ctx.privileged && <button className="btn-ghost" disabled={data.total === 0} onClick={() => downloadWithAuth('/api/admin/export/members.csv', 'members.csv')}>Ekspor CSV</button>}
+        {ctx.privileged && <button className="btn-ghost" disabled={data.total === 0} title="Nomor WA disamarkan, aman untuk analisis" onClick={() => downloadWithAuth('/api/admin/export/members.csv', 'members.csv')}>Ekspor CSV (nomor disamarkan)</button>}
+        {ctx.manager && <button className="btn-ghost" disabled={data.total === 0} onClick={() => {
+          if (confirm('File ini berisi nomor WhatsApp lengkap semua member (data pribadi, UU PDP).\n\n• Pakai hanya untuk keperluan resmi, mis. kirim promo ke member yang optIn = True.\n• Jangan dibagikan lewat grup WA atau email.\n• Hapus filenya setelah selesai dipakai.\n\nEkspor ini tercatat di audit log atas nama Anda. Lanjutkan?')) downloadWithAuth('/api/admin/export/members.csv?full=1', 'members-NOMOR-LENGKAP-RAHASIA.csv')
+        }}>Ekspor nomor lengkap…</button>}
       </div>
       <Table
         cols={[

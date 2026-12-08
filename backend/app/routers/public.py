@@ -22,8 +22,9 @@ class StampIn(BaseModel):
     requestId: str = Field(min_length=6, max_length=64)
     phone: str | None = None
     deviceToken: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    acc: float | None = Field(default=None, ge=0)  # akurasi GPS (meter)
     promoCode: str | None = None
     optIn: bool | None = None
     name: str | None = Field(default=None, max_length=40)
@@ -77,7 +78,7 @@ async def post_stamp(body: StampIn, request: Request, db: AsyncIOMotorDatabase =
     try:
         return await stamp_svc.process_stamp(
             db, settings, body.qrToken, body.requestId, body.phone, body.deviceToken,
-            body.lat, body.lng, body.promoCode, ip, body.optIn, body.name,
+            body.lat, body.lng, body.promoCode, ip, body.optIn, body.name, body.acc,
         )
     except StampError as e:
         raise HTTPException(e.status, {"code": e.code, "message": e.message})
@@ -178,6 +179,32 @@ async def opt_out(member: dict = Depends(current_member), db: AsyncIOMotorDataba
     new_val = not member.get("optIn", True)
     await db.members.update_one({"_id": member["_id"]}, {"$set": {"optIn": new_val}})
     return {"ok": True, "optIn": new_val}
+
+
+class DeleteIn(BaseModel):
+    confirm: bool
+
+
+@router.post("/me/delete")
+async def delete_me(body: DeleteIn, request: Request, member: dict = Depends(current_member), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Hak hapus data (UU PDP): member menghapus akunnya sendiri. Tidak bisa dibatalkan."""
+    enforce_rate(f"ip:{client_ip(request)}:delete", 5)
+    if not body.confirm:
+        raise HTTPException(422, {"code": "confirm", "message": "Konfirmasi dulu ya, Kak."})
+    from ..services.privacy import erase_member
+    await erase_member(db, member, "member")
+    await db.audit_log.insert_one({"_id": new_id("aud"), "who": "Member (mandiri)", "whoId": None, "action": "member.self_delete",
+                                   "target": member["_id"], "detail": {}, "at": iso(now_utc())})
+    return {"ok": True}
+
+
+@router.get("/privacy")
+async def privacy_info(db: AsyncIOMotorDatabase = Depends(get_db)):
+    from ..services.privacy import ERASED_KEEP_DAYS, IP_KEEP_DAYS, POLICY_VERSION
+    s = await get_settings(db)
+    return {"version": POLICY_VERSION, "controller": s.get("privacyController"), "contact": s.get("privacyContact") or None,
+            "retentionMonths": int(s.get("retentionInactiveMonths") or 0), "ipKeepDays": IP_KEEP_DAYS, "traceKeepDays": ERASED_KEEP_DAYS,
+            "locationCheck": s.get("geofenceMode", "tolak") == "tolak", "geofenceM": s.get("geofenceM")}
 
 
 @router.post("/me/switch-device")

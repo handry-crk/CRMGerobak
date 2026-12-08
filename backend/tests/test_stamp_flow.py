@@ -203,7 +203,8 @@ async def test_admin_roles_area_and_masking(client, admin, outlets):
     # Export hanya CRM Lead/Manager
     assert (await client.get("/api/admin/export/members.csv", headers=vh)).status_code == 403
     exp = await client.get("/api/admin/export/members.csv", headers=admin)
-    assert exp.status_code == 200 and "081234567890" in exp.text
+    assert exp.status_code == 200 and "081234567890" not in exp.text  # default: nomor disamarkan
+    assert "081234567890" in (await client.get("/api/admin/export/members.csv?full=1", headers=admin)).text
 
 
 async def test_pin_lockout(client):

@@ -13,12 +13,14 @@ import Me from './pages/Me.jsx'
 // Admin dimuat terpisah agar halaman customer tetap ringan
 const Admin = lazy(() => import('./admin/Admin.jsx'))
 const Demo = lazy(() => import('./pages/Demo.jsx'))
+const Privasi = lazy(() => import('./pages/Privasi.jsx'))
 
 export default function App() {
   return (
     <Routes>
       <Route path="/s/:token" element={<Scan />} />
       <Route path="/saya" element={<Me />} />
+      <Route path="/privasi" element={<Suspense fallback={null}><Privasi /></Suspense>} />
       <Route
         path="/admin/*"
         element={

@@ -1,22 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, cpath, getDevice, rememberQr, requestId, setDevice } from '../api.js'
+import { api, cpath, getDevice, isDemo, rememberQr, requestId, setDevice } from '../api.js'
 import { Confetti, Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
 import MemberCard from '../components/MemberCard.jsx'
 
 
-function getPosition(timeoutMs = 1500) {
+// Lokasi hanya dipakai server untuk menghitung jarak ke gerobak. precise = GPS akurat (dipakai saat coba lagi).
+function getPosition(timeoutMs = 1500, precise = false) {
   return new Promise((resolve) => {
-    if (!('geolocation' in navigator)) return resolve(null)
-    const t = setTimeout(() => resolve(null), timeoutMs)
+    if (isDemo() || !('geolocation' in navigator)) return resolve(null)
+    const t = setTimeout(() => resolve(null), timeoutMs + 300)
     navigator.geolocation.getCurrentPosition(
-      (p) => { clearTimeout(t); resolve({ lat: p.coords.latitude, lng: p.coords.longitude }) },
+      (p) => { clearTimeout(t); resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }) },
       () => { clearTimeout(t); resolve(null) },
-      { maximumAge: 120000, timeout: timeoutMs, enableHighAccuracy: false },
+      { maximumAge: precise ? 0 : 120000, timeout: timeoutMs, enableHighAccuracy: precise },
     )
   })
 }
+// Scan otomatis: tunggu lebih lama hanya bila izin lokasi sudah pernah diberikan, supaya halaman tetap cepat
+async function quickPosition() {
+  let ms = 1500
+  try {
+    const st = await navigator.permissions?.query({ name: 'geolocation' })
+    if (st?.state === 'granted') ms = 4000
+    if (st?.state === 'denied') return null
+  } catch { /* browser lama */ }
+  return getPosition(ms)
+}
+const LOCATION_REASONS = ['jauh', 'need_location']
 
 export default function Scan() {
   const { token } = useParams()
@@ -32,6 +44,8 @@ export default function Scan() {
   const [sources, setSources] = useState([])
   const [redeem, setRedeem] = useState(null)
   const reqId = useRef(requestId())
+  const farOnce = useRef(false)
+  const [loc, setLoc] = useState({ busy: false, msg: '' })
 
   useEffect(() => {
     rememberQr(token)
@@ -46,7 +60,7 @@ export default function Scan() {
           setState({ phase: 'phone' })
           return
         }
-        const pos = await getPosition()
+        const pos = await quickPosition()
         const res = await api('/api/stamp', { method: 'POST', device: false, body: { qrToken: token, requestId: reqId.current, deviceToken: dev, ...(pos || {}) } })
         if (!alive) return
         if (res.needPhone) { setDevice(null); setOutlet(res.outlet); setState({ phase: 'phone' }); return }
@@ -70,12 +84,27 @@ export default function Scan() {
   async function submitPhone(phone, optIn, name) {
     setBusy(true); setFormErr('')
     try {
-      const pos = await getPosition(1000)
+      // Tombol ditekan customer → boleh menunggu jawaban izin lokasi lebih lama
+      const pos = await getPosition(outlet?.locationCheck ? 6000 : 1000, farOnce.current)
       const res = await api('/api/stamp', { method: 'POST', device: false, body: { qrToken: token, requestId: reqId.current, phone, name, optIn, deviceToken: getDevice(), ...(pos || {}) } })
       apply(res)
     } catch (e) {
+      if (e.code === 'jauh') farOnce.current = true
       setFormErr(e.message)
     } finally { setBusy(false) }
+  }
+
+  // Stamp ditolak karena lokasi → baca GPS akurat lalu coba lagi (requestId baru)
+  async function retryWithLocation() {
+    setLoc({ busy: true, msg: '' })
+    const pos = await getPosition(15000, true)
+    if (!pos) { setLoc({ busy: false, msg: 'Lokasi belum terbaca. Izinkan akses Lokasi untuk situs ini di pengaturan browser, lalu coba lagi ya, Kak.' }); return }
+    reqId.current = requestId()
+    try {
+      const res = await api('/api/stamp', { method: 'POST', device: false, body: { qrToken: token, requestId: reqId.current, deviceToken: getDevice(), ...pos } })
+      apply(res)
+      setLoc({ busy: false, msg: '' })
+    } catch (e) { setLoc({ busy: false, msg: e.message }) }
   }
 
   async function togglePromo() {
@@ -129,7 +158,7 @@ export default function Scan() {
     return (
       <main className="cust">
         <Header title={outlet?.name || 'Gerobak AA'} subtitle={outlet?.area} />
-        <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName
+        <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName locationNote={!!outlet?.locationCheck}
           sub={`${outlet?.stampsPerReward || 5} stamp = ${outlet?.rewardTitle || 'Cimol Bojot kecil gratis'}.`} />
         <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="tap-link" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
       </main>
@@ -154,6 +183,13 @@ export default function Scan() {
         <MemberCard member={res.member} active={res.rewardIssued ? res.stampsPerReward : res.stampsActive} total={res.stampsPerReward}
           rewardTitle={outlet.rewardTitle} justStamped={res.granted} celebrate={res.rewardIssued} />
         <h1 className="mt-5 text-2xl font-extrabold leading-tight">{res.headline}</h1>
+        {LOCATION_REASONS.includes(res.reason) && (
+          <div className="card border-brand mt-4 text-left">
+            <div className="text-sm">{res.reason === 'jauh' ? 'Lagi di gerobak tapi tetap ditolak? Coba cek lokasi sekali lagi.' : 'Lokasi cuma dipakai buat ngukur jarak ke gerobak, nggak disimpan.'}</div>
+            <button className="btn-primary w-full mt-3" disabled={loc.busy} onClick={retryWithLocation}>{loc.busy ? 'Ngecek lokasi…' : res.reason === 'jauh' ? 'Cek lokasi lagi' : 'Izinkan lokasi & ambil stamp'}</button>
+            {loc.msg && <div className="mt-2 text-sm text-brand font-bold">{loc.msg}</div>}
+          </div>
+        )}
         {res.isNewMember && res.welcomeVoucher && (
           <div className="mt-4 text-left"><VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di bawah dulu ya, Kak." /></div>
         )}

@@ -15,6 +15,9 @@ os.environ["MIN_PIN_LENGTH"] = "4"
 from app import db as dbmod  # noqa: E402
 from app.main import app  # noqa: E402
 
+# Tes lama tidak mengirim lokasi; aturan lokasi diuji tersendiri di test_privacy_location.py
+dbmod.DEFAULT_SETTINGS["geofenceMode"] = "tandai"
+
 
 @pytest.fixture(autouse=True)
 def _fresh_db():

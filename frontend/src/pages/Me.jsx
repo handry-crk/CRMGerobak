@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, fmtTanggal, getDevice, lastQr, setDevice } from '../api.js'
+import { Link } from 'react-router-dom'
+import { api, fmtTanggal, getDevice, isDemo, lastQr, setDevice } from '../api.js'
 import { Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
 import MemberCard from '../components/MemberCard.jsx'
@@ -11,6 +12,7 @@ export default function Me() {
   const [busy, setBusy] = useState(false)
   const [redeem, setRedeem] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [del, setDel] = useState(null) // null | 'ask' | 'busy'
   const qr = lastQr()
   const meta = useFeedbackMeta()
 
@@ -39,12 +41,31 @@ export default function Me() {
     setData((d) => ({ ...d, member: { ...d.member, optIn: r.optIn } }))
   }
 
+  async function deleteAccount() {
+    setDel('busy')
+    try {
+      await api('/api/me/delete', { method: 'POST', body: { confirm: true } })
+      setDevice(null); setDel(null); setPhase('deleted')
+    } catch (e) { setErr(e.message); setDel(null) }
+  }
+
+  if (phase === 'deleted') {
+    return (
+      <main className="cust">
+        <Header title="Stamp Bojot" subtitle="Akun dihapus" />
+        <div className="px-4 pt-6"><div className="card"><div className="font-extrabold">Akun Kakak sudah dihapus.</div>
+          <p className="mt-1 text-sm text-charcoal/80">Nomor, nama, stamp dan voucher sudah tidak tersimpan. Makasih udah pernah mampir. Kalau mau gabung lagi, tinggal scan QR di gerobak ya.</p></div></div>
+      </main>
+    )
+  }
+
   if (phase === 'phone') {
     return (
       <main className="cust">
         <Header title="Stamp Bojot" subtitle="Stamp & voucher saya" />
         <PhoneForm onSubmit={switchDevice} busy={busy} error={err} headline="Lanjutin stamp di HP ini" sub="Masukkan nama panggilan dan nomor WhatsApp yang dipakai saat gabung." submitLabel="Lanjutkan" requireName />
         <p className="px-4 mt-4 text-xs text-charcoal/60">Belum pernah gabung? Scan QR di gerobak Cimol Bojot AA terdekat ya, Kak.</p>
+        {!isDemo() && <p className="px-4"><Link className="tap-link text-xs" to="/privasi">Kebijakan Privasi</Link></p>}
       </main>
     )
   }
@@ -110,7 +131,25 @@ export default function Me() {
           <input type="checkbox" checked={member.optIn} onChange={toggleOptIn} className="w-5 h-5" />
         </label>
         <button className="tap-link" onClick={() => { setDevice(null); setPhase('phone') }}>Ganti nomor / pakai HP lain</button>
+        <div className="border-t border-line pt-3 flex items-center justify-between text-xs">
+          {isDemo() ? <span className="text-charcoal/60">Kebijakan Privasi</span> : <Link className="tap-link" to="/privasi">Kebijakan Privasi</Link>}
+          <button className="tap-link !text-charcoal/60" onClick={() => setDel('ask')}>Hapus akun saya</button>
+        </div>
+        {err && <div className="text-sm text-brand font-bold">{err}</div>}
       </section>
+
+      {del && (
+        <div className="cust-overlay bg-black/50 items-end" onClick={() => del === 'ask' && setDel(null)}>
+          <div className="cust-sheet bg-white rounded-t-2xl p-5" style={{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Hapus akun">
+            <div className="font-extrabold text-lg">Hapus akun Stamp Bojot?</div>
+            <p className="mt-2 text-sm text-charcoal/80">Nomor WhatsApp dan nama Kakak dihapus dari sistem kami. <b>{member.stampsActive} stamp</b>{active.length + scheduled.length > 0 ? <> dan <b>{active.length + scheduled.length} voucher</b></> : null} ikut hangus dan tidak bisa dikembalikan.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="btn-ghost" disabled={del === 'busy'} onClick={() => setDel(null)}>Batal</button>
+              <button className="btn bg-brand text-white" disabled={del === 'busy'} onClick={deleteAccount}>{del === 'busy' ? 'Menghapus…' : 'Ya, hapus akun'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {redeem && qr && (
         <RedeemFlow voucher={redeem} qrToken={qr} countdownSec={180} onClose={() => { setRedeem(null); load() }} />

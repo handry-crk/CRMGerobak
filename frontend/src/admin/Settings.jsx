@@ -19,7 +19,8 @@ const ACTION_TEXT = {
   'user.reset_pin': (a) => `mereset PIN ${a.detail.name}`, 'user.change_own_pin': () => 'mengganti PIN sendiri', 'user.toggle_active': (a) => `mengaktifkan/menonaktifkan akun ${a.targetName}`,
   'settings.restore_program': (a) => 'mengembalikan pengaturan ke program resmi' + (a.detail?.changes?.length ? ': ' + a.detail.changes.map((c) => `${c.label} ${fmtVal(c.from)} → ${fmtVal(c.to)}`).join(', ') : ''),
   'data.wipe_test': (a) => `menghapus data uji: ${a.detail.members} member, ${a.detail.stamps} stamp, ${a.detail.vouchers} voucher`,
-  'seed': () => 'mengisi outlet contoh', 'export.members': () => 'mengekspor member (CSV)', 'export.stamps': () => 'mengekspor stamp (CSV)', 'export.feedback': () => 'mengekspor rating (CSV)', 'export.vouchers': () => 'mengekspor voucher (CSV)',
+  'seed': () => 'mengisi outlet contoh', 'member.self_delete': () => 'menghapus akunnya sendiri dari halaman customer',
+  'export.members': (a) => `mengekspor ${a.detail?.baris ?? ''} member (CSV, ${a.detail?.nomorLengkap ? 'NOMOR LENGKAP' : 'nomor disamarkan'})`, 'export.stamps': () => 'mengekspor stamp (CSV)', 'export.feedback': () => 'mengekspor rating (CSV)', 'export.vouchers': () => 'mengekspor voucher (CSV)',
 }
 const fmtVal = (v) => (typeof v === 'boolean' ? (v ? 'aktif' : 'nonaktif') : typeof v === 'number' && v >= 1000 ? fmtRp(v) : v === null || v === undefined || v === '' ? '(kosong)' : String(v))
 function describeAudit(a) {
@@ -33,7 +34,7 @@ function describeAudit(a) {
   try { return f ? f(a) : `${a.action}${a.targetName ? ` ${a.targetName}` : ''}` } catch { return a.action }
 }
 
-const NUM = ['stampsPerReward', 'rewardValueRp', 'maxStampsPerOutletPerDay', 'maxStampsPerDay', 'minMinutesBetweenStamps', 'geofenceM', 'rewardVoucherValidDays', 'redeemCountdownSec', 'rewardRedeemAfterDays', 'maxRedemptionsPerOutletPerDay']
+const NUM = ['stampsPerReward', 'rewardValueRp', 'maxStampsPerOutletPerDay', 'maxStampsPerDay', 'minMinutesBetweenStamps', 'geofenceM', 'noLocationStampsPer7d', 'retentionInactiveMonths', 'rewardVoucherValidDays', 'redeemCountdownSec', 'rewardRedeemAfterDays', 'maxRedemptionsPerOutletPerDay']
 
 export default function Settings({ ctx }) {
   const [s, setS] = useState(null)
@@ -139,7 +140,9 @@ export default function Settings({ ctx }) {
           <Field label="Maks. stamp / outlet / hari"><input className="input" disabled={ro} value={s.maxStampsPerOutletPerDay} onChange={set('maxStampsPerOutletPerDay')} /></Field>
           <Field label="Maks. stamp / hari"><input className="input" disabled={ro} value={s.maxStampsPerDay} onChange={set('maxStampsPerDay')} /></Field>
           <Field label="Jeda minimal (menit)"><input className="input" disabled={ro} value={s.minMinutesBetweenStamps} onChange={set('minMinutesBetweenStamps')} /></Field>
-          <Field label="Geofence (m, hanya flag)"><input className="input" disabled={ro} value={s.geofenceM} onChange={set('geofenceM')} /></Field>
+          <Field label="Scan dari luar radius gerobak"><select className="input" disabled={ro} value={s.geofenceMode || 'tolak'} onChange={set('geofenceMode')}><option value="tolak">Tolak stamp (disarankan)</option><option value="tandai">Tetap beri stamp, hanya ditandai</option></select></Field>
+          <Field label="Radius lokasi (meter)"><input className="input" disabled={ro} value={s.geofenceM} onChange={set('geofenceM')} /></Field>
+          <Field label="Stamp tanpa izin lokasi / member / 7 hari (0 = lokasi wajib)"><input className="input" disabled={ro} value={s.noLocationStampsPer7d ?? 1} onChange={set('noLocationStampsPer7d')} /></Field>
           <Field label="Reward bisa ditukar H+ (hari)"><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
           <Field label="Kuota penukaran / gerobak / hari (0 = tanpa batas)"><input className="input" disabled={ro} value={s.maxRedemptionsPerOutletPerDay} onChange={set('maxRedemptionsPerOutletPerDay')} /></Field>
         </div>
@@ -162,6 +165,14 @@ export default function Settings({ ctx }) {
           <Field label="Kode promo aktif"><input className="input" disabled={ro} value={s.activePromoCode || ''} onChange={set('activePromoCode')} placeholder="MOZZA-DUO" /></Field>
           <Field label="Pertanyaan promo"><input className="input" disabled={ro} value={s.activePromoQuestion || ''} onChange={set('activePromoQuestion')} placeholder="Beli Mozza Duo hari ini?" /></Field>
         </div>
+        <div className="font-extrabold pt-2">Data pribadi (UU PDP)</div>
+        <div className="grid md:grid-cols-3 gap-3">
+          <Field label="Pengendali data (tampil di Kebijakan Privasi)"><input className="input" disabled={ro} value={s.privacyController || ''} onChange={set('privacyController')} /></Field>
+          <Field label="Kontak permintaan data (WA / email resmi)"><input className="input" disabled={ro} value={s.privacyContact || ''} onChange={set('privacyContact')} placeholder="Wajib diisi sebelum pilot" /></Field>
+          <Field label="Hapus otomatis akun tidak aktif (bulan, 0 = tidak)"><input className="input" disabled={ro} value={s.retentionInactiveMonths ?? 24} onChange={set('retentionInactiveMonths')} /></Field>
+        </div>
+        {!s.privacyContact && <div className="text-sm text-brand font-bold">Kontak permintaan data masih kosong. Isi dulu supaya customer tahu ke mana bertanya soal datanya.</div>}
+        <p className="text-xs text-charcoal/60">Kebijakan Privasi untuk customer: <a className="underline" href="/privasi" target="_blank" rel="noopener">buka halamannya</a>. Customer bisa menghapus akunnya sendiri dari halaman “Stamp &amp; voucher saya”.</p>
         <Field label="Email digest/rekap"><input className="input" disabled={ro} value={s.adminEmail || ''} onChange={set('adminEmail')} /></Field>
         {!ro && <button className="btn-primary">Simpan pengaturan</button>}
       </form>
@@ -190,7 +201,7 @@ export default function Settings({ ctx }) {
         <div className="card space-y-3">
           <div className="font-extrabold">Job & data</div>
           <div className="flex flex-wrap gap-2">
-            {['activate', 'expire', 'digest', 'weekly', 'backup'].map((j) => <button key={j} className="btn-ghost" onClick={() => runJob(j)}>Jalankan {j}</button>)}
+            {['activate', 'expire', 'digest', 'weekly', 'backup', 'retention'].map((j) => <button key={j} className="btn-ghost" onClick={() => runJob(j)}>Jalankan {j}</button>)}
             <button className="btn-ghost" onClick={seed} title="Hanya bisa saat belum ada outlet sama sekali">Isi outlet contoh (DB kosong)</button>
           </div>
           {jobOut && <pre className="text-xs bg-tint/40 p-2 rounded-lg overflow-auto">{jobOut}</pre>}

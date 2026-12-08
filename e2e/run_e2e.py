@@ -51,7 +51,8 @@ async def main(base: str, chrome: str, shots: str):
     H = {"Authorization": f"Bearer {tok}"}
     seed = await api.post("/api/admin/seed", headers=H)
     outs = seed.json()["outlets"] if seed.status_code == 200 else (await api.get("/api/admin/outlets", headers=H)).json()
-    await api.put("/api/admin/settings", headers=H, json={"minMinutesBetweenStamps": 0, "rewardRedeemAfterDays": 0})
+    # geofence 2 km: skenario lama berpindah antar-gerobak Braga/Asia Afrika/Alun-alun dengan satu titik GPS
+    await api.put("/api/admin/settings", headers=H, json={"minMinutesBetweenStamps": 0, "rewardRedeemAfterDays": 0, "geofenceM": 2000, "privacyContact": "WA 0800-000-000"})
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=chrome or None, args=["--no-sandbox"])
@@ -379,6 +380,82 @@ async def main(base: str, chrome: str, shots: str):
             await ad.click('button:has-text("Simpan PIN baru")')
             await ad.wait_for_selector("text=PIN kamu diganti")
         await step("Admin: Manager reset PIN Viewer → login PIN sementara → Viewer ganti PIN sendiri", t_reset_pin())
+
+        # ============ LOKASI & PRIVASI ============
+        JKT, BRAGA, DAGO = ({"latitude": -6.2, "longitude": 106.8166}, {"latitude": -6.9175, "longitude": 107.6098}, {"latitude": -6.8853, "longitude": 107.6134})
+        lctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, geolocation=JKT, permissions=["geolocation"])
+        lp = await lctx.new_page()
+        lp.on("pageerror", lambda e: errors.append("lokasi: " + str(e)))
+
+        async def t_far_register():
+            await lp.goto(f"{base}/s/{outs[0]['qrToken']}")
+            await lp.wait_for_selector("#name")
+            await expect(lp.locator("text=Kebijakan Privasi").first).to_be_visible()
+            await lp.fill("#name", "Rani")
+            await lp.fill("#phone", "081200009999")
+            await lp.click('button:has-text("Ambil stamp")')
+            await lp.wait_for_selector("text=Stamp cuma bisa diambil di gerobak")
+            await lp.screenshot(path=f"{shots}/l01_daftar_dari_jauh.png", full_page=True)
+            await lctx.set_geolocation(BRAGA)
+            await lp.click('button:has-text("Ambil stamp")')
+            await lp.wait_for_selector("text=Stamp pertama dapet")
+        await step("Lokasi: daftar dari Jakarta ditolak, di gerobak berhasil", t_far_register())
+
+        async def t_far_member():
+            fresh = (await api.get("/api/admin/outlets", headers=H)).json()  # QR Dago sudah diganti di skenario admin
+            dago = next(o for o in fresh if o["code"] == "BDG-DGO-01")
+            await lp.goto(f"{base}/s/{dago['qrToken']}")  # QR Dago di-scan dari Braga (±3,6 km)
+            await lp.wait_for_selector("text=Stamp cuma bisa diambil di gerobak")
+            await expect(lp.locator('button:has-text("Cek lokasi lagi")')).to_be_visible()
+            await lp.screenshot(path=f"{shots}/l02_scan_dari_jauh.png", full_page=True)
+            await lctx.set_geolocation(DAGO)
+            await lp.click('button:has-text("Cek lokasi lagi")')
+            await lp.wait_for_selector("text=Stamp ke-2 dapet")
+        await step("Lokasi: member scan QR dari jauh ditolak, cek lokasi lagi di gerobak → stamp masuk", t_far_member())
+
+        async def t_no_location():
+            nctx = await browser.new_context(viewport={"width": 390, "height": 844})  # izin lokasi tidak diberikan
+            np_ = await nctx.new_page()
+            await np_.goto(f"{base}/s/{outs[0]['qrToken']}")
+            await np_.fill("#name", "Tono")
+            await np_.fill("#phone", "081200008888")
+            await np_.click('button:has-text("Ambil stamp")')
+            await np_.wait_for_selector("text=Stamp pertama dapet", timeout=15000)  # kuota tanpa lokasi: 1
+            await np_.goto(f"{base}/s/{outs[1]['qrToken']}")
+            await np_.wait_for_selector("text=izinkan lokasi dulu")
+            await expect(np_.locator('button:has-text("Izinkan lokasi & ambil stamp")')).to_be_visible()
+            await np_.screenshot(path=f"{shots}/l03_perlu_lokasi.png", full_page=True)
+            await nctx.close()
+        await step("Lokasi: tanpa izin lokasi, stamp ke-2 dalam 7 hari minta lokasi", t_no_location())
+
+        async def t_privacy_page():
+            await lp.goto(f"{base}/privasi")
+            await lp.wait_for_selector("text=Data yang kami simpan")
+            await expect(lp.locator("text=WA 0800-000-000")).to_be_visible()
+            await lp.screenshot(path=f"{shots}/l04_privasi.png", full_page=True)
+        await step("Privasi: halaman Kebijakan Privasi tampil dengan kontak", t_privacy_page())
+
+        async def t_delete_account():
+            await lp.goto(f"{base}/saya")
+            await lp.wait_for_selector("text=Hai, Rani!")
+            await lp.click('button:has-text("Hapus akun saya")')
+            await lp.wait_for_selector("text=Hapus akun Stamp Bojot?")
+            await lp.screenshot(path=f"{shots}/l05_hapus_akun.png")
+            await lp.click('button:has-text("Ya, hapus akun")')
+            await lp.wait_for_selector("text=Akun Kakak sudah dihapus")
+            await lp.goto(f"{base}/saya")
+            await lp.wait_for_selector("#phone")  # perangkat sudah tidak dikenal
+            r = await api.get("/api/admin/members?q=081200009999", headers=H)
+            assert r.json()["total"] == 0
+        await step("Privasi: customer hapus akun sendiri, data hilang dari dashboard", t_delete_account())
+        await lctx.close()
+
+        async def t_export_buttons():
+            r = await api.get("/api/admin/export/members.csv", headers=H)
+            assert "****" in r.text and "081234567890" not in r.text
+            r = await api.get("/api/admin/export/members.csv?full=1", headers=H)
+            assert "081234567890" in r.text
+        await step("Privasi: ekspor member default disamarkan, nomor lengkap hanya bila diminta Manager", t_export_buttons())
 
         async def t_area_role():
             await admin_logout()

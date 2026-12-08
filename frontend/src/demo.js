@@ -7,6 +7,7 @@ export const SCENARIOS = [
   ['voucher', 'Pakai potongan', 'Voucher Balik Lagi aktif, ditunjukkan sebelum bayar'],
   ['reward', 'Stamp penuh', 'Stamp terakhir → hadiah + layar hijau'],
   ['sudah', 'Scan ulang', 'Stamp hari ini sudah masuk'],
+  ['jauh', 'Scan dari jauh', 'QR difoto lalu di-scan dari luar gerobak → stamp ditolak'],
   ['crew', 'Nomor crew', 'Stamp tercatat tanpa voucher'],
 ]
 
@@ -23,7 +24,7 @@ const cfg = () => demoState.config?.settings || { stampsPerReward: 5, rewardTitl
 const outlet = () => {
   const s = cfg()
   return { id: 'demo', code: 'DEMO-01', name: 'Gerobak AA – Contoh', area: 'Bandung', city: 'Bandung', stampsPerReward: s.stampsPerReward, rewardTitle: s.rewardTitle,
-    promoCode: s.activePromoCode || null, promoQuestion: s.activePromoQuestion || null, feedbackPrompt: s.feedbackPrompt, redeemCountdownSec: s.redeemCountdownSec, welcomeVoucher: s.welcomeVoucher }
+    promoCode: s.activePromoCode || null, promoQuestion: s.activePromoQuestion || null, feedbackPrompt: s.feedbackPrompt, redeemCountdownSec: s.redeemCountdownSec, welcomeVoucher: s.welcomeVoucher, locationCheck: (s.geofenceMode || 'tolak') === 'tolak' }
 }
 
 function member(active, total, visits, extra = {}) {
@@ -57,6 +58,7 @@ function stampResponse(k) {
   if (k === 'reward') return { ...common, rewardIssued: true, headline: `${per} stamp penuh! ${s.rewardTitle} buat Kakak.` + (rewardStatus === 'scheduled' ? ' Bisa ditukar mulai besok ya.' : ''), stampsActive: 0, stampsTotal: per,
     member: member(0, per, per, { rewardsEarned: 1 }), pendingReview: { ...prev, needService: false }, vouchers: [voucher('vch_demo_r', 'stamp_reward', rewardStatus)] }
   if (k === 'sudah') return { ...common, granted: false, reason: 'already_today', askFeedback: false, feedbackRequired: false, headline: 'Stamp hari ini di gerobak ini udah masuk, Kak. Besok mampir lagi ya 😄', stampsActive: 2, stampsTotal: 2, member: member(2, 2, 2) }
+  if (k === 'jauh') return { ...common, granted: false, reason: 'jauh', askFeedback: false, feedbackRequired: false, headline: 'Stamp cuma bisa diambil di gerobak ya, Kak. Scan lagi pas mampir 😄', stampsActive: 2, stampsTotal: 2, member: member(2, 2, 2) }
   if (k === 'crew') return { ...common, askFeedback: false, feedbackRequired: false, headline: 'Stamp tercatat. Nomor ini terdaftar sebagai crew, jadi tanpa voucher ya.', stampsActive: 1, stampsTotal: 1, member: member(1, 1, 1, { isStaff: true }) }
   return stampResponse('kedua')
 }
@@ -87,6 +89,7 @@ export async function demoApi(path, { method, body } = {}) {
       history: [0, -2, -5, -9].map((d, i) => ({ at: new Date(Date.now() + d * 86400000).toISOString(), day: day(d), outletName: ['Gerobak AA – Contoh', 'Gerobak AA – Braga', 'Gerobak AA – Dago', 'Gerobak AA – Braga'][i] })),
       sources: demoState.config?.meta?.sources || [], pendingReview: { stampId: 'stp_demo_prev', outletName: 'Gerobak AA – Contoh', day: day(0), whenText: 'tadi', needTaste: true, needService: true } }
   }
+  if (path === '/api/me/delete') return { ok: true }
   if (path === '/api/me/opt-out') { mem.optIn = !mem.optIn; return { ok: true, optIn: mem.optIn } }
   if (path === '/api/me/switch-device') return { deviceToken: 'demo-device', member: member(3, 3, 3) }
   return { ok: true }

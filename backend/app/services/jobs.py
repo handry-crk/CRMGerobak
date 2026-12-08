@@ -156,7 +156,17 @@ async def job_backup(force: bool = False) -> dict:
     return {"file": path, "collections": {k: len(v) for k, v in data.items()}}
 
 
+async def job_retention(force: bool = False) -> dict:
+    """UU PDP: hapus akun lama tidak aktif, kosongkan IP stamp lama, buang jejak hash nomor yang kedaluwarsa."""
+    db = get_db()
+    if not await _once_per_day(db, "retention", force):
+        return {"skipped": True}
+    from .privacy import run_retention
+    return await run_retention(db, await get_settings(db))
+
+
 JOBS = {
+    "retention": job_retention,
     "activate": job_voucher_activate,
     "expire": job_voucher_expire,
     "digest": job_daily_digest,
@@ -172,6 +182,7 @@ def build_scheduler() -> AsyncIOScheduler:
     sch.add_job(job_daily_digest, CronTrigger(hour=21, minute=30, timezone=WIB))
     sch.add_job(job_weekly_recap, CronTrigger(day_of_week="mon", hour=8, minute=30, timezone=WIB))
     sch.add_job(job_backup, CronTrigger(day_of_week="sun", hour=2, minute=0, timezone=WIB))
+    sch.add_job(job_retention, CronTrigger(hour=3, minute=15, timezone=WIB))
     # Pengaman: cek ulang tiap 15 menit bila slot terlewat (restart dsb.) — _once_per_day menjaga tidak dobel
     sch.add_job(job_voucher_activate, "interval", minutes=15)
     sch.add_job(job_voucher_expire, "interval", minutes=15)
