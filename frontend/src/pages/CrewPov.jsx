@@ -29,14 +29,14 @@ function Phone({ sc, countdownSec }) {
   }
   const green = sc.kind === 'green'
   return (
-    <div className={`${shell} flex flex-col items-center justify-center text-center px-4 ${green ? `bg-bata text-cream ${sc.frozen ? '' : 'stripes'}` : 'bg-cream text-charcoal/70'}`} aria-label="Layar HP customer">
+    <div className={`${shell} flex flex-col items-center justify-center text-center px-4 ${green ? 'bg-bata text-cream' : 'bg-cream text-charcoal/70'}`} aria-label="Layar HP customer">
       <div className="text-[11px] font-bold uppercase tracking-widest opacity-90">{green ? 'Voucher ditukar' : 'Sudah ditukar'}</div>
       <div className="mt-2 text-2xl font-extrabold leading-tight">{sc.title}</div>
       <div className={`mt-2 rounded-xl px-3 py-1.5 text-sm font-bold ${green ? 'bg-cream/20' : 'bg-charcoal/10'}`}>Crew: {sc.instruction}</div>
       <div className="mt-4 font-bold">{sc.outlet}</div>
       {green ? (
         <>
-          <div className="mt-1 text-3xl font-extrabold tabular-nums">{clock}</div>
+          <div className="mt-1 text-3xl font-extrabold tabular-nums"><span className={sc.frozen ? 'live-dot !animate-none' : 'live-dot'} aria-hidden />{clock}</div>
           <div className="mt-3 rounded-xl bg-cream text-bata px-3 py-0.5 text-4xl font-extrabold tracking-[0.3em] pl-[calc(0.75rem+0.3em)]">{sc.code}</div>
           <div className="mt-5 w-full h-2.5 rounded-full bg-cream/30 overflow-hidden"><div className="h-full bg-cream" style={{ width: `${Math.round((left / countdownSec) * 100)}%` }} /></div>
           <div className="mt-1.5 text-xs opacity-90">Berlaku {left} detik lagi</div>
@@ -73,11 +73,11 @@ export default function CrewPov() {
     const cut = w.minSpendRp > 0 ? `Kurangi total belanja Rp${fmtRp(w.valueRp)} (min. belanja Rp${fmtRp(w.minSpendRp)})` : `Berikan ${w.title}`
     return [
       { key: 'reward', label: 'Hadiah sah', say: 'Customer menunjukkan layar ini setelah menekan Tukar.', kind: 'green', title: reward, instruction: `Berikan ${reward}`, outlet: here, code: 'KRMT',
-        answer: GIVE, options: [GIVE, REFUSE, NOTHING], why: 'Layar merah, nama gerobak benar, jam dan hitungan mundur bergerak. Berikan hadiahnya, lalu catat satu turus “hadiah keluar”.' },
+        answer: GIVE, options: [GIVE, REFUSE, NOTHING], why: 'Layar merah, nama gerobak benar, jam berjalan dan hitungan mundur bergerak. Berikan hadiahnya, lalu catat satu turus “hadiah keluar”.' },
       { key: 'potongan', label: 'Potongan harga', say: `Customer belanja Rp18.000 dan menunjukkan layar ini sebelum bayar.`, kind: 'green', title: `Voucher Balik Lagi: ${w.title || 'Potongan 3.000'}`, instruction: cut, outlet: here, code: 'BWPL',
         answer: GIVE, options: [GIVE, REFUSE, ASK], why: `Layar sah dan belanjanya memenuhi syarat. Potong Rp${fmtRp(w.valueRp || 3000)} dari total. Bila belanja di bawah minimal, jelaskan syaratnya; voucher yang sudah ditekan Tukar tidak bisa diulang.` },
-      { key: 'screenshot', label: 'Tangkapan layar', say: 'Customer menunjukkan layar ini. Perhatikan jam dan garisnya.', kind: 'green', frozen: true, title: reward, instruction: `Berikan ${reward}`, outlet: here, code: 'KRMT',
-        answer: REFUSE, options: [GIVE, REFUSE, NOTHING], why: 'Jam berhenti, hitungan mundur diam, dan garis latar tidak bergerak: ini foto layar, bukan penukaran asli. Tolak dengan sopan dan minta customer scan QR lalu menukar dari HP-nya sendiri.' },
+      { key: 'screenshot', label: 'Tangkapan layar', say: 'Customer menunjukkan layar ini. Perhatikan jam dan hitungan mundurnya.', kind: 'green', frozen: true, title: reward, instruction: `Berikan ${reward}`, outlet: here, code: 'KRMT',
+        answer: REFUSE, options: [GIVE, REFUSE, NOTHING], why: 'Jam berhenti, titik di samping jam tidak berkedip, dan hitungan mundur diam: ini foto layar, bukan penukaran asli. Tolak dengan sopan dan minta customer scan QR lalu menukar dari HP-nya sendiri.' },
       { key: 'abu', label: 'Sudah ditukar', say: 'Customer bilang “tadi belum dikasih” dan menunjukkan layar ini.', kind: 'gray', title: reward, instruction: `Berikan ${reward}`, outlet: here,
         answer: REFUSE, options: [GIVE, REFUSE, ASK], why: 'Layar pucat (krem) tanpa jam berarti voucher ini sudah pernah ditukar. Jangan diberi lagi. Bila customer keberatan, arahkan ke kontak resmi; kantor bisa memeriksa riwayatnya.' },
       { key: 'gerobaklain', label: 'Gerobak lain', say: `Kamu bertugas di ${here}. Customer menunjukkan layar ini.`, kind: 'green', title: reward, instruction: `Berikan ${reward}`, outlet: 'Gerobak AA – Dago', code: 'HXNV',

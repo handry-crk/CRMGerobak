@@ -21,6 +21,10 @@ button { touch-action: manipulation; }
 @keyframes confetti { 0% { transform: translateY(-10px) rotate(0); opacity: 1 } 100% { transform: translateY(260px) rotate(540deg); opacity: 0 } }
 .confetti span { position: absolute; top: 0; width: 8px; height: 14px; border-radius: 2px; animation: confetti 1s ease-in forwards; }
 
+/* Titik berkedip di samping jam layar penukaran: tanda layar hidup (bukan tangkapan layar) */
+@keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1) } 50% { opacity: .25; transform: scale(.7) } }
+.live-dot { display: inline-block; width: .32em; height: .32em; border-radius: 999px; background: currentColor; margin-right: .3em; vertical-align: middle; animation: livePulse 1s ease-in-out infinite; }
+
 @keyframes stripes { from { background-position: 0 0 } to { background-position: 56px 0 } }
 .stripes {
   background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 14px, rgba(255,255,255,0) 14px 28px);

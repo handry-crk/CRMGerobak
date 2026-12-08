@@ -3,7 +3,7 @@ Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yan
 
 CHANGELOG: list[dict] = [
     {"id": 8, "date": "2026-12-08", "title": "Layar penukaran memakai warna CRK", "items": [
-        "Layar tukar voucher kini merah bata dengan tulisan cream (sebelumnya hijau). Voucher yang sudah dipakai tampil pucat (krem) tanpa jam.",
+        "Layar tukar voucher kini merah bata polos dengan tulisan cream (sebelumnya hijau bergaris). Tanda layar hidup: jam berjalan dengan titik berkedip dan hitungan mundur. Voucher yang sudah dipakai tampil pucat (krem) tanpa jam.",
         "Panduan Crew, simulasi crew, dan tent card sudah disesuaikan. Tent card lama yang menyebut 'layar hijau' perlu dicetak ulang, dan crew perlu diberi tahu.",
     ]},
     {"id": 7, "date": "2026-12-08", "title": "Lihat sebagai crew", "items": [

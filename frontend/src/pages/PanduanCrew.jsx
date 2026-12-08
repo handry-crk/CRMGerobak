@@ -50,8 +50,8 @@ export default function PanduanCrew() {
               <div className="text-xs mt-1">Nama gerobak · jam berjalan · KODE 4 huruf · hitung mundur</div>
             </div>
             <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li><b>Layar penuh merah</b> dengan garis bergerak, dan <b>nama gerobak ini</b>.</li>
-              <li><b>Jam dan hitungan mundur bergerak</b>. Kalau diam, itu tangkapan layar: tolak dengan sopan.</li>
+              <li><b>Layar penuh merah</b> dan <b>nama gerobak ini</b>.</li>
+              <li><b>Jam berjalan, titik di sampingnya berkedip, dan hitungan mundur bergerak</b>. Kalau diam, itu tangkapan layar: tolak dengan sopan.</li>
               <li>Baris <b>“Crew: …”</b> memberi tahu apa yang harus diberikan atau dipotong.</li>
             </ul>
           </Step>
