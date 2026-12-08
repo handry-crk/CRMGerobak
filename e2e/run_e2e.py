@@ -218,7 +218,7 @@ async def main(base: str, chrome: str, shots: str):
             await ad.screenshot(path=f"{shots}/a_pov_crew_2.png", full_page=True)
             await ad.click("text=Kembali ke admin")
             await ad.wait_for_selector("text=Stamp Bojot · Dashboard")
-        await step("Admin: Lihat sebagai crew — simulasi layar hijau sah & tangkapan layar, jawaban dinilai", t_crew_pov())
+        await step("Admin: Lihat sebagai crew — simulasi layar penukaran sah & tangkapan layar, jawaban dinilai", t_crew_pov())
 
         async def t_guides():
             await ad.click('a:has-text("Panduan")')
@@ -231,7 +231,7 @@ async def main(base: str, chrome: str, shots: str):
             g = await gp.new_page()
             g.on("pageerror", lambda e: errors.append("panduan: " + str(e)))
             await g.goto(f"{base}/panduan-crew")  # tanpa login
-            await g.wait_for_selector("text=Lihat layar hijau di HP customer")
+            await g.wait_for_selector("text=Lihat layar merah di HP customer")
             await g.click("text=Ganti HP atau stamp-nya hilang")
             await g.wait_for_selector("text=nomor yang sama seperti saat daftar")
             await g.screenshot(path=f"{shots}/g_panduan_crew.png", full_page=True)
@@ -304,7 +304,7 @@ async def main(base: str, chrome: str, shots: str):
             redeem_code["v"] = code
             await pg.screenshot(path=f"{shots}/c03_green.png")
             await pg.click('button:has-text("Selesai")')
-        await step("Customer: tukar reward → layar hijau + instruksi crew + kode 4 huruf", t_redeem_green())
+        await step("Customer: tukar reward → layar penukaran + instruksi crew + kode 4 huruf", t_redeem_green())
 
         async def t_me_page():
             await pg.goto(f"{base}/saya")
@@ -396,7 +396,7 @@ async def main(base: str, chrome: str, shots: str):
             assert before["stamps"] == after["stamps"] and before["newMembers"] == after["newMembers"], "pratinjau tidak boleh menulis data"
             n = (await api.get("/api/admin/members?q=081200009999", headers=H)).json()["total"]
             assert n == 0
-        await step("Admin: Lihat sebagai customer (data dummy) — daftar, reward, layar hijau, halaman saya; tidak ada data tertulis", t_preview())
+        await step("Admin: Lihat sebagai customer (data dummy) — daftar, reward, layar penukaran, halaman saya; tidak ada data tertulis", t_preview())
 
         async def t_viewer_role():
             await admin_logout()

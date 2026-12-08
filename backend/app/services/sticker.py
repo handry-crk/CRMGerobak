@@ -80,7 +80,7 @@ def sticker_pdf(outlet: dict, url: str, settings: dict) -> bytes:
 
 
 def tentcard_pdf(outlet: dict, url: str, settings: dict) -> bytes:
-    """A5 landscape dilipat dua: sisi customer (stiker) + sisi crew (kalimat ajakan, ciri layar hijau)."""
+    """A5 landscape dilipat dua: sisi customer (stiker) + sisi crew (kalimat ajakan, ciri layar penukaran)."""
     buf = io.BytesIO()
     w, h = landscape(A5)
     c = canvas.Canvas(buf, pagesize=landscape(A5))
@@ -102,17 +102,17 @@ def tentcard_pdf(outlet: dict, url: str, settings: dict) -> bytes:
         "Satu kalimat saat customer menunggu:",
         f"“{CREW_LINE}”",
         "",
-        "Penukaran voucher = LAYAR HIJAU penuh:",
+        "Penukaran voucher = LAYAR MERAH penuh:",
         "• Ada nama gerobak ini, jam berjalan,",
         "  kode 4 huruf, hitung mundur 3 menit",
         "• Baca baris instruksi di layar:",
         "  - 'Kurangi total belanja Rp3.000' → potong",
         "    harga saat bayar (min. belanja Rp15.000)",
         "  - 'Berikan Cimol Bojot kecil gratis' → serahkan",
-        "• Tidak perlu mencatat apa pun",
+        "• Catat hadiah gratis yang keluar (turus)",
         "",
         "Voucher potongan ditunjukkan SEBELUM bayar.",
-        "Layar abu-abu 'Sudah ditukar' = sudah dipakai.",
+        "Layar pucat 'Sudah ditukar' = sudah dipakai.",
     ]
     y = h - 30 * mm
     for ln in lines:

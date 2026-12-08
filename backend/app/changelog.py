@@ -2,6 +2,10 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 8, "date": "2026-12-08", "title": "Layar penukaran memakai warna CRK", "items": [
+        "Layar tukar voucher kini merah bata dengan tulisan cream (sebelumnya hijau). Voucher yang sudah dipakai tampil pucat (krem) tanpa jam.",
+        "Panduan Crew, simulasi crew, dan tent card sudah disesuaikan. Tent card lama yang menyebut 'layar hijau' perlu dicetak ulang, dan crew perlu diberi tahu.",
+    ]},
     {"id": 7, "date": "2026-12-08", "title": "Lihat sebagai crew", "items": [
         "Simulasi dari balik gerobak: 7 situasi layar HP customer (hadiah sah, potongan, tangkapan layar, sudah ditukar, gerobak lain, stamp biasa, ditolak lokasi) dengan tindakan yang benar.",
         "Untuk Manager, Marketing Team Leader, dan CRM Lead. Bisa dipakai melatih crew.",

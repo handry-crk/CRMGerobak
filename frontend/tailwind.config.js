@@ -10,6 +10,8 @@ export default {
         tint: '#F7D4D5',
         line: '#EBD9DA',
         okgreen: '#1E8E3E',
+        bata: '#B42F27',   // merah bata CRK
+        cream: '#ECE4D4',  // cream CRK
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],

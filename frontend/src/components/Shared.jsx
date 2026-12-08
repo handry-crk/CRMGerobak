@@ -64,7 +64,7 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
   )
 }
 
-/** Bottom sheet konfirmasi + layar hijau penukaran. Crew hanya melihat, tidak menyentuh perangkat. */
+/** Bottom sheet konfirmasi + layar penukaran merah bata (tone CRK). Crew hanya melihat, tidak menyentuh perangkat. */
 export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, onClose, onUsed }) {
   const [step, setStep] = useState('confirm') // confirm | busy | green | done | error
   const [err, setErr] = useState('')
@@ -117,17 +117,17 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
   const green = step === 'green'
   return (
     <div className="cust-overlay bg-black/70">
-    <div className={`cust-sheet flex flex-col text-white ${green ? 'bg-okgreen stripes' : 'bg-neutral-500'}`} style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className={`cust-sheet flex flex-col ${green ? 'bg-bata stripes text-cream' : 'bg-cream text-charcoal/70'}`} style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="flex-1 flex flex-col items-center justify-center px-6 text-center min-h-0">
         <div className="text-sm font-bold uppercase tracking-widest opacity-90">{green ? 'Voucher ditukar' : 'Sudah ditukar'}</div>
         <div className="mt-3 text-[clamp(26px,8.5vw,36px)] font-extrabold leading-tight">{voucher.title}</div>
-        {voucher.crewInstruction && <div className="mt-3 inline-block bg-white/20 rounded-xl px-4 py-2 text-base font-bold">Crew: {voucher.crewInstruction}</div>}
+        {voucher.crewInstruction && <div className={`mt-3 inline-block rounded-xl px-4 py-2 text-base font-bold ${green ? 'bg-cream/20' : 'bg-charcoal/10'}`}>Crew: {voucher.crewInstruction}</div>}
         <div className="mt-5 text-lg font-bold">{outletName || data?.usedOutletName}</div>
         {green ? (
           <>
             <div className="mt-1 text-[clamp(34px,11vw,48px)] font-extrabold tabular-nums">{clock}</div>
-            <div className="mt-5 text-[clamp(44px,15vw,60px)] font-extrabold tracking-[0.3em] pl-[0.3em]">{data?.redeemCode}</div>
-            <div className="mt-8 w-full max-w-xs h-3 rounded-full bg-white/30 overflow-hidden"><div className="h-full bg-white transition-all" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-5 rounded-2xl bg-cream text-bata px-5 py-1 text-[clamp(44px,15vw,60px)] font-extrabold tracking-[0.3em] pl-[calc(1.25rem+0.3em)]">{data?.redeemCode}</div>
+            <div className="mt-8 w-full max-w-xs h-3 rounded-full bg-cream/30 overflow-hidden"><div className="h-full bg-cream transition-all" style={{ width: `${pct}%` }} /></div>
             <div className="mt-2 text-sm opacity-90">Berlaku {left} detik lagi</div>
           </>
         ) : (
@@ -135,7 +135,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
         )}
       </div>
       <div className="p-5">
-        <button className="btn w-full bg-white/20 text-white" onClick={onClose}>{green ? 'Selesai, hadiah sudah diterima' : 'Tutup'}</button>
+        <button className={`btn w-full ${green ? 'bg-cream/20 text-cream' : 'bg-charcoal/10 text-charcoal'}`} onClick={onClose}>{green ? 'Selesai, hadiah sudah diterima' : 'Tutup'}</button>
       </div>
     </div>
     </div>

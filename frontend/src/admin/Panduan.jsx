@@ -49,7 +49,7 @@ const SECTIONS = [
     ['“GPS tidak wajar”', 'gps palsu fake lokasi spoof', () => <>Lokasi yang dilaporkan HP member tidak mungkin benar, misalnya ditolak dari belasan kilometer lalu beberapa menit kemudian “di gerobak”. Stamp itu sudah ditolak otomatis. Sekali muncul: pantau. <b>Dua kali atau lebih</b>: buka detail member → Blokir dengan alasan “GPS tidak wajar”.</>],
     ['“… stamp dalam 14 hari”', 'sering rajin frekuensi', () => <>Member dengan 8 stamp atau lebih dalam 14 hari. Bisa pelanggan setia, bisa juga stamp tanpa beli. Cek: apakah selalu di gerobak yang sama, apakah jamnya masuk akal, apakah gerobak itu juga punya selisih rekonsiliasi. Tanyakan ke crew apakah orangnya memang sering datang sebelum memblokir.</>],
     ['“Scan dari jauh … ×”', 'jauh radius', () => <>Beberapa kali mencoba scan dari luar radius dan ditolak. Bila <b>banyak member berbeda</b> di gerobak yang sama, kemungkinan koordinat gerobak salah atau gerobaknya pindah: perbarui koordinat. Bila satu member saja, kemungkinan ia memotret QR.</>],
-    ['Selisih rekonsiliasi', 'hadiah keluar tidak cocok', () => <>Hadiah gratis yang dilaporkan Ops berbeda dari voucher yang ditukar di sistem. Lebih banyak hadiah keluar daripada voucher = crew memberi tanpa layar hijau. Selisih berulang di gerobak yang sama perlu ditindaklanjuti dengan supervisor.</>],
+    ['Selisih rekonsiliasi', 'hadiah keluar tidak cocok', () => <>Hadiah gratis yang dilaporkan Ops berbeda dari voucher yang ditukar di sistem. Lebih banyak hadiah keluar daripada voucher = crew memberi tanpa layar merah. Selisih berulang di gerobak yang sama perlu ditindaklanjuti dengan supervisor.</>],
     ['Kuota penukaran tercapai', 'penuh quota redeem', () => <>Penukaran di satu gerobak mencapai batas harian. Customer diminta kembali besok dan vouchernya tetap aman. Bila sering terjadi di gerobak ramai, naikkan kuota di Pengaturan; bila di gerobak sepi, periksa siapa yang menukar.</>],
     ['Perangkat baru berkali-kali', 'device hp ganti', () => <>Satu nomor dipakai dari banyak HP. Bisa satu keluarga berbagi nomor, bisa juga nomor dipinjamkan. Pantau bersama tanda lain.</>],
   ]],
@@ -96,7 +96,7 @@ export default function Panduan({ ctx }) {
     <div className="space-y-4 max-w-3xl">
       <div className="card bg-tint/40 border-brand space-y-2">
         <div className="font-extrabold">Panduan Crew</div>
-        <p className="text-sm">Halaman untuk crew gerobak: cara mengajak scan, membaca layar hijau, aturan, dan jawaban untuk pertanyaan customer. Bisa dibuka di HP tanpa login dan bisa dicetak.</p>
+        <p className="text-sm">Halaman untuk crew gerobak: cara mengajak scan, membaca layar penukaran, aturan, dan jawaban untuk pertanyaan customer. Bisa dibuka di HP tanpa login dan bisa dicetak.</p>
         <div className="flex flex-wrap gap-2">
           <a className="btn-primary min-h-[40px]" href="/panduan-crew" target="_blank" rel="noopener">Buka Panduan Crew</a>
           {ctx.privileged && <a className="btn-ghost min-h-[40px]" href="/demo/crew">🧑‍🍳 Simulasi: lihat sebagai crew</a>}

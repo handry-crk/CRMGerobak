@@ -5,7 +5,7 @@ export const SCENARIOS = [
   ['baru', 'Member baru', 'Form daftar → stamp pertama + voucher Balik Lagi'],
   ['kedua', 'Kunjungan ke-2', 'Wajib nilai kunjungan lalu + tanya "tahu dari mana"'],
   ['voucher', 'Pakai potongan', 'Voucher Balik Lagi aktif, ditunjukkan sebelum bayar'],
-  ['reward', 'Stamp penuh', 'Stamp terakhir → hadiah + layar hijau'],
+  ['reward', 'Stamp penuh', 'Stamp terakhir → hadiah + layar penukaran'],
   ['sudah', 'Scan ulang', 'Stamp hari ini sudah masuk'],
   ['jauh', 'Scan dari jauh', 'QR difoto lalu di-scan dari luar gerobak → stamp ditolak'],
   ['crew', 'Nomor crew', 'Stamp tercatat tanpa voucher'],
