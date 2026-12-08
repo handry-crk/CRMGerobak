@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, downloadWithAuth } from './adminApi.js'
-import { Field, Table } from './ui.jsx'
+import { Field, Table, REASON_LABEL, FLAG_LABEL, VOUCHER_STATUS, RpInput, tgl } from './ui.jsx'
 
 export default function Members({ ctx }) {
   const [q, setQ] = useState('')
@@ -37,8 +37,8 @@ export default function Members({ ctx }) {
       <Table
         cols={[
           { key: 'phone', label: 'Nomor' }, { key: 'name', label: 'Nama' }, { key: 'city', label: 'Kota' },
-          { key: 'joinedDay', label: 'Gabung' }, { key: 'visits', label: 'Kunjungan', align: 'right' },
-          { key: 'stampsActive', label: 'Stamp aktif', align: 'right' }, { key: 'lastVisitAt', label: 'Terakhir', render: (m) => fmtTanggal(m.lastVisitAt) },
+          { key: 'joinedDay', label: 'Gabung', render: (m) => tgl(m.joinedDay) }, { key: 'visits', label: 'Kunjungan', align: 'right' },
+          { key: 'stampsActive', label: 'Stamp aktif', align: 'right' }, { key: 'lastVisitAt', label: 'Terakhir', render: (m) => tgl(m.lastVisitAt) },
           { key: 'blocked', label: 'Status', render: (m) => (m.blocked ? 'Diblokir' : m.optIn ? 'Aktif' : 'Opt-out') },
         ]}
         rows={data.items}
@@ -82,8 +82,8 @@ export default function Members({ ctx }) {
                 <div className="font-bold text-sm">Voucher manual untuk {detail.member.name || detail.member.phone}</div>
                 <Field label="Judul (tampil ke member & crew)"><input className="input" required minLength={3} value={mv.title} onChange={(e) => setMv({ ...mv, title: e.target.value })} /></Field>
                 <div className="grid grid-cols-3 gap-2">
-                  <Field label="Nilai (Rp)"><input className="input" inputMode="numeric" value={mv.valueRp} onChange={(e) => setMv({ ...mv, valueRp: e.target.value })} /></Field>
-                  <Field label="Min. belanja (0 = gratis)"><input className="input" inputMode="numeric" value={mv.minSpendRp} onChange={(e) => setMv({ ...mv, minSpendRp: e.target.value })} /></Field>
+                  <Field label="Nilai (Rp)"><RpInput value={mv.valueRp} onChange={(v) => setMv({ ...mv, valueRp: v })} /></Field>
+                  <Field label="Min. belanja (0 = gratis)"><RpInput value={mv.minSpendRp} onChange={(v) => setMv({ ...mv, minSpendRp: v })} /></Field>
                   <Field label="Berlaku (hari)"><input className="input" inputMode="numeric" value={mv.validDays} onChange={(e) => setMv({ ...mv, validDays: e.target.value })} /></Field>
                 </div>
                 <div className="flex gap-2"><button type="button" className="btn-ghost" onClick={() => setMv(null)}>Batal</button><button className="btn-primary">Terbitkan</button></div>
@@ -91,11 +91,11 @@ export default function Members({ ctx }) {
             )}
             <div className="grid md:grid-cols-2 gap-3 text-sm">
               <div><div className="font-bold mb-1">Stamp</div>
-                {detail.stamps.map((s, i) => <div key={i} className="border-b border-line py-1 flex justify-between gap-2"><span>{fmtTanggal(s.at)} · {s.outlet}</span><span className={s.granted ? 'text-okgreen' : 'text-charcoal/50'}>{s.granted ? '✓' : s.reason}{s.flags?.length ? ` · ${s.flags.join(',')}` : ''}{s.promoCode ? ` · ${s.promoCode}` : ''}</span></div>)}
+                {detail.stamps.map((s, i) => <div key={i} className="border-b border-line py-1 flex justify-between gap-2"><span>{fmtTanggal(s.at)} · {s.outlet}</span><span className={s.granted ? 'text-okgreen' : 'text-charcoal/50'}>{s.granted ? '✓ Stamp masuk' : `Ditolak: ${REASON_LABEL[s.reason] || s.reason}`}{s.flags?.length ? ` · ${s.flags.map((f) => FLAG_LABEL[f] || f).join(', ')}` : ''}{s.promoCode ? ` · ${s.promoCode}` : ''}</span></div>)}
               </div>
               <div><div className="font-bold mb-1">Voucher</div>
                 {detail.vouchers.map((v) => <div key={v.id} className="border-b border-line py-1 flex justify-between gap-2"><span>{v.title}</span>
-                  <span className="text-charcoal/60 flex gap-2">{v.status}{v.usedOutletName ? ` · ${v.usedOutletName}` : ''}
+                  <span className="text-charcoal/60 flex gap-2">{VOUCHER_STATUS[v.status] || v.status}{v.usedOutletName ? ` · ${v.usedOutletName}` : ''}
                     {ctx.lead && ['active', 'scheduled'].includes(v.status) && <button className="underline text-brand" onClick={() => act(`/api/admin/vouchers/${v.id}/void`, {})}>Hanguskan</button>}
                   </span></div>)}
                 {detail.vouchers.length === 0 && <div className="text-charcoal/60">Belum ada.</div>}

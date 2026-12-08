@@ -202,7 +202,7 @@ SPEC_PROGRAM = {
 
 SETTING_LABELS = {
     "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
-    "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar H+",
+    "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar setelah (hari)",
     "maxRedemptionsPerOutletPerDay": "Kuota penukaran/gerobak/hari", "maxStampsPerOutletPerDay": "Maks. stamp/outlet/hari",
     "maxStampsPerDay": "Maks. stamp/hari", "minMinutesBetweenStamps": "Jeda minimal (menit)", "geofenceM": "Radius lokasi (m)",
     "geofenceMode": "Scan dari luar radius", "noLocationStampsPer7d": "Stamp tanpa lokasi / 7 hari",
@@ -210,7 +210,7 @@ SETTING_LABELS = {
     "redeemCountdownSec": "Hitung mundur tukar (detik)", "feedbackPrompt": "Tanya rating", "feedbackRequired": "Rating wajib",
     "activePromoCode": "Kode promo aktif", "activePromoQuestion": "Pertanyaan promo", "adminEmail": "Email digest",
     "welcomeVoucher.enabled": "Balik Lagi aktif", "welcomeVoucher.title": "Balik Lagi: judul", "welcomeVoucher.valueRp": "Balik Lagi: nilai (Rp)",
-    "welcomeVoucher.minSpendRp": "Balik Lagi: min. belanja (Rp)", "welcomeVoucher.startAfterDays": "Balik Lagi: mulai H+",
+    "welcomeVoucher.minSpendRp": "Balik Lagi: min. belanja (Rp)", "welcomeVoucher.startAfterDays": "Balik Lagi: mulai setelah (hari)",
     "welcomeVoucher.validDays": "Balik Lagi: berlaku (hari)",
 }
 
@@ -219,8 +219,8 @@ def program_status(settings: dict) -> dict:
     """Kalimat program + daftar penyimpangan dari program resmi."""
     from .utils import format_rp
     wv = settings.get("welcomeVoucher", {})
-    text = (f"{settings['stampsPerReward']} stamp = {settings['rewardTitle']} (Rp{format_rp(settings['rewardValueRp'])}), tukar H+{settings.get('rewardRedeemAfterDays', 0)}"
-            + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", aktif H+{wv.get('startAfterDays')} selama {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
+    text = (f"{settings['stampsPerReward']} stamp = {settings['rewardTitle']} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
+            + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", mulai {wv.get('startAfterDays')} hari setelah daftar, berlaku {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
             + f" · kuota tukar {settings.get('maxRedemptionsPerOutletPerDay', 0) or '∞'}/gerobak/hari")
     deviations = []
     def chk(key, expected, actual):

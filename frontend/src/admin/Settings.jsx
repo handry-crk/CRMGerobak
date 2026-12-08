@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtRp, fmtTanggal } from '../api.js'
 import { adminApi } from './adminApi.js'
-import { Field, Table } from './ui.jsx'
+import { Field, Table, RpInput } from './ui.jsx'
 
 const ACTION_TEXT = {
   'outlet.create': (a) => `membuat outlet ${a.targetName}`, 'outlet.update': (a) => `mengubah outlet ${a.targetName}`,
@@ -38,6 +38,8 @@ const NUM = ['stampsPerReward', 'rewardValueRp', 'maxStampsPerOutletPerDay', 'ma
 
 export default function Settings({ ctx }) {
   const [s, setS] = useState(null)
+  const [base, setBase] = useState('')   // salinan pengaturan terakhir dari server
+  const fromServer = (v) => { setS(v); setBase(JSON.stringify(v)) }
   const [users, setUsers] = useState([])
   const [u, setU] = useState(null)
   const [audit, setAudit] = useState([])
@@ -48,7 +50,7 @@ export default function Settings({ ctx }) {
 
   const load = () => {
     if (!ctx.privileged) { setS({}); return }
-    adminApi('/api/admin/settings').then(setS).catch((e) => ctx.notify(e.message))
+    adminApi('/api/admin/settings').then(fromServer).catch((e) => ctx.notify(e.message))
     adminApi('/api/admin/users').then(setUsers).catch(() => {})
     adminApi('/api/admin/audit').then(setAudit).catch(() => {})
   }
@@ -59,7 +61,7 @@ export default function Settings({ ctx }) {
     const body = { ...s }
     NUM.forEach((k) => (body[k] = Number(body[k])))
     body.welcomeVoucher = { ...s.welcomeVoucher, valueRp: Number(s.welcomeVoucher.valueRp), minSpendRp: Number(s.welcomeVoucher.minSpendRp), startAfterDays: Number(s.welcomeVoucher.startAfterDays), validDays: Number(s.welcomeVoucher.validDays) }
-    try { setS(await adminApi('/api/admin/settings', { method: 'PUT', body })); ctx.notify('Pengaturan tersimpan') } catch (e) { ctx.notify(e.message) }
+    try { fromServer(await adminApi('/api/admin/settings', { method: 'PUT', body })); ctx.notify('Pengaturan tersimpan') } catch (e) { ctx.notify(e.message) }
   }
 
   async function saveUser(e) {
@@ -90,8 +92,8 @@ export default function Settings({ ctx }) {
   }
 
   async function restoreProgram() {
-    if (!confirm('Kembalikan semua pengaturan program ke nilai resmi (5 stamp = Cimol Bojot kecil Rp6.000, Balik Lagi Rp3.000 min. Rp15.000 H+3 7 hari, tukar H+1, kuota 10, jeda 20 menit, maks 2 stamp/hari)?')) return
-    try { setS(await adminApi('/api/admin/settings/restore-program', { method: 'POST' })); ctx.notify('Pengaturan dikembalikan ke program resmi'); load() } catch (e) { ctx.notify(e.message) }
+    if (!confirm('Kembalikan semua pengaturan program ke nilai resmi (5 stamp = Cimol Bojot kecil Rp6.000, Balik Lagi Rp3.000 min. Rp15.000 mulai 3 hari setelah daftar selama 7 hari, reward ditukar besok harinya, kuota 10, jeda 20 menit, maks 2 stamp/hari)?')) return
+    try { fromServer(await adminApi('/api/admin/settings/restore-program', { method: 'POST' })); ctx.notify('Pengaturan dikembalikan ke program resmi'); load() } catch (e) { ctx.notify(e.message) }
   }
 
   async function seed() {
@@ -111,6 +113,7 @@ export default function Settings({ ctx }) {
     )
   }
   const ro = !ctx.lead
+  const dirty = !!base && JSON.stringify(s) !== base
   const set = (k) => (e) => setS({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const setW = (k) => (e) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } })
 
@@ -127,12 +130,12 @@ export default function Settings({ ctx }) {
           )}
         </div>
       )}
-      <form onSubmit={save} className="card space-y-3">
+      <form onSubmit={save} id="settings-form" className="card space-y-3">
         <div className="font-extrabold">Program stamp</div>
         <div className="grid md:grid-cols-4 gap-3">
           <Field label="Stamp per reward"><input className="input" disabled={ro} value={s.stampsPerReward} onChange={set('stampsPerReward')} /></Field>
           <Field label="Judul reward"><input className="input" disabled={ro} value={s.rewardTitle} onChange={set('rewardTitle')} /></Field>
-          <Field label="Nilai reward (Rp)"><input className="input" disabled={ro} value={s.rewardValueRp} onChange={set('rewardValueRp')} /></Field>
+          <Field label="Nilai reward (Rp)"><RpInput disabled={ro} value={s.rewardValueRp} onChange={(v) => setS({ ...s, rewardValueRp: v })} /></Field>
           <Field label="Voucher reward berlaku (hari)"><input className="input" disabled={ro} value={s.rewardVoucherValidDays} onChange={set('rewardVoucherValidDays')} /></Field>
         </div>
         <div className="font-extrabold pt-2">Anti-abuse</div>
@@ -143,17 +146,17 @@ export default function Settings({ ctx }) {
           <Field label="Scan dari luar radius gerobak"><select className="input" disabled={ro} value={s.geofenceMode || 'tolak'} onChange={set('geofenceMode')}><option value="tolak">Tolak stamp (disarankan)</option><option value="tandai">Tetap beri stamp, hanya ditandai</option></select></Field>
           <Field label="Radius lokasi (meter)"><input className="input" disabled={ro} value={s.geofenceM} onChange={set('geofenceM')} /></Field>
           <Field label="Stamp tanpa izin lokasi / member / 7 hari (0 = lokasi wajib)"><input className="input" disabled={ro} value={s.noLocationStampsPer7d ?? 1} onChange={set('noLocationStampsPer7d')} /></Field>
-          <Field label="Reward bisa ditukar H+ (hari)"><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
+          <Field label="Reward bisa ditukar setelah (hari, 0 = hari yang sama)"><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
           <Field label="Kuota penukaran / gerobak / hari (0 = tanpa batas)"><input className="input" disabled={ro} value={s.maxRedemptionsPerOutletPerDay} onChange={set('maxRedemptionsPerOutletPerDay')} /></Field>
         </div>
         <div className="font-extrabold pt-2">Voucher Balik Lagi (member baru)</div>
         <div className="grid md:grid-cols-5 gap-3">
           <label className="flex items-center gap-2 text-sm pt-6"><input type="checkbox" disabled={ro} checked={s.welcomeVoucher.enabled} onChange={setW('enabled')} /> Aktif</label>
           <Field label="Judul"><input className="input" disabled={ro} value={s.welcomeVoucher.title} onChange={setW('title')} /></Field>
-          <Field label="Nilai (Rp)"><input className="input" disabled={ro} value={s.welcomeVoucher.valueRp} onChange={setW('valueRp')} /></Field>
-          <Field label="Min. belanja"><input className="input" disabled={ro} value={s.welcomeVoucher.minSpendRp} onChange={setW('minSpendRp')} /></Field>
+          <Field label="Nilai (Rp)"><RpInput disabled={ro} value={s.welcomeVoucher.valueRp} onChange={(v) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, valueRp: v } })} /></Field>
+          <Field label="Min. belanja (Rp)"><RpInput disabled={ro} value={s.welcomeVoucher.minSpendRp} onChange={(v) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, minSpendRp: v } })} /></Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Mulai H+"><input className="input" disabled={ro} value={s.welcomeVoucher.startAfterDays} onChange={setW('startAfterDays')} /></Field>
+            <Field label="Mulai setelah (hari)"><input className="input" disabled={ro} value={s.welcomeVoucher.startAfterDays} onChange={setW('startAfterDays')} /></Field>
             <Field label="Berlaku (hari)"><input className="input" disabled={ro} value={s.welcomeVoucher.validDays} onChange={setW('validDays')} /></Field>
           </div>
         </div>
@@ -176,6 +179,18 @@ export default function Settings({ ctx }) {
         <Field label="Email digest/rekap"><input className="input" disabled={ro} value={s.adminEmail || ''} onChange={set('adminEmail')} /></Field>
         {!ro && <button className="btn-primary">Simpan pengaturan</button>}
       </form>
+      {/* Bilah simpan menempel di bawah layar selama ada perubahan yang belum disimpan */}
+      {!ro && dirty && (
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line shadow-[0_-6px_20px_rgba(31,26,26,.12)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} role="status">
+          <div className="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+            <span className="text-sm font-bold min-w-0"><span className="sm:hidden">Belum disimpan</span><span className="hidden sm:inline">Ada perubahan yang belum disimpan</span></span>
+            <span className="flex gap-2 shrink-0">
+              <button type="button" className="btn-ghost min-h-[44px] whitespace-nowrap" onClick={() => setS(JSON.parse(base))}>Batalkan</button>
+              <button type="submit" form="settings-form" className="btn-primary min-h-[44px] whitespace-nowrap">Simpan<span className="hidden sm:inline">&nbsp;perubahan</span></button>
+            </span>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={changeMyPin} className="card space-y-3">
         <div className="font-extrabold">Ganti PIN saya ({ctx.user.name})</div>

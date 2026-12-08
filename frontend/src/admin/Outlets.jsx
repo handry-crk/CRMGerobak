@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, openWithAuth, today } from './adminApi.js'
-import { DateField, Field, Table } from './ui.jsx'
+import { DateField, Field, Table, tgl } from './ui.jsx'
 
 const EMPTY = { code: '', name: '', area: 'Bandung', city: '', address: '', lat: '', lng: '', priceZone: 'bandung', active: true }
 
@@ -131,7 +131,7 @@ export default function Outlets({ ctx }) {
             <div>
               <div className="text-sm font-bold mb-1">Heatmap hari × jam</div>
               <div className="overflow-x-auto"><table className="text-[10px]"><tbody>
-                {detail.heatmap.map((r) => <tr key={r.day}><td className="pr-2 whitespace-nowrap">{r.day.slice(5)}</td>{r.hours.map((n, h) => <td key={h} title={`${h}.00: ${n}`} style={{ background: n ? `rgba(215,25,31,${Math.min(1, 0.15 + n / 10)})` : '#F3EEEE' }} className="w-4 h-4 border border-white" />)}</tr>)}
+                {detail.heatmap.map((r) => <tr key={r.day}><td className="pr-2 whitespace-nowrap">{tgl(r.day, false)}</td>{r.hours.map((n, h) => <td key={h} title={`${h}.00: ${n}`} style={{ background: n ? `rgba(215,25,31,${Math.min(1, 0.15 + n / 10)})` : '#F3EEEE' }} className="w-4 h-4 border border-white" />)}</tr>)}
                 {detail.heatmap.length === 0 && <tr><td className="text-charcoal/60">Belum ada stamp.</td></tr>}
               </tbody></table></div>
             </div>
@@ -150,7 +150,7 @@ export default function Outlets({ ctx }) {
                 <button className="btn-ghost text-brand border-brand" onClick={() => rotate(detail.outlet)}>Ganti QR gerobak ini…</button>
               </div>
             )}
-            {detail.transactions.length > 0 && <div className="text-xs text-charcoal/70">Transaksi tercatat: {detail.transactions.map((t) => `${t.day.slice(5)}: ${t.transactions ?? '–'} trx / ${t.rewardsGiven ?? '–'} hadiah`).join(' · ')}</div>}
+            {detail.transactions.length > 0 && <div className="text-xs text-charcoal/70">Transaksi tercatat: {detail.transactions.map((t) => `${tgl(t.day, false)}: ${t.transactions ?? '–'} trx / ${t.rewardsGiven ?? '–'} hadiah`).join(' · ')}</div>}
             <div>
               <div className="text-sm font-bold mb-1">Feedback terbaru</div>
               {detail.feedback.length === 0 && <div className="text-sm text-charcoal/60">Belum ada.</div>}

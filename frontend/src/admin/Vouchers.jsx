@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { fmtRp } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, today } from './adminApi.js'
-import { DateField, Field, Table } from './ui.jsx'
+import { DateField, Field, Table, tgl } from './ui.jsx'
 
-const TYPE_LABEL = { balik_lagi: 'Balik Lagi (welcome)', stamp_reward: 'Reward 5 stamp', campaign: 'Campaign / manual', welcome: 'Welcome' }
+const TYPE_LABEL = { balik_lagi: 'Balik Lagi (member baru)', stamp_reward: 'Reward stamp penuh', campaign: 'Campaign / manual', welcome: 'Sambutan' }
 const EMPTY = { code: '', title: '', valueRp: 3000, minSpendRp: 15000, validFrom: today(), validTo: daysAgo(-14), segment: 'semua', area: '', minVisits: 3, maxIssue: '', phones: '' }
 
 export default function Vouchers({ ctx }) {
@@ -66,7 +66,7 @@ export default function Vouchers({ ctx }) {
         cols={[
           { key: 'code', label: 'Kode' }, { key: 'title', label: 'Judul' }, { key: 'valueRp', label: 'Nilai', render: (c) => `Rp${fmtRp(c.valueRp)}`, align: 'right' },
           { key: 'segment', label: 'Segmen', render: (c) => c.segment + (c.area ? ` (${c.area})` : '') + (c.segment === 'minVisits' ? ` (≥${c.minVisits})` : '') + (c.maxIssue ? ` · maks ${c.maxIssue}` : '') },
-          { key: 'validFrom', label: 'Berlaku', render: (c) => `${c.validFrom} – ${c.validTo}` },
+          { key: 'validFrom', label: 'Berlaku', render: (c) => `${tgl(c.validFrom, false)} – ${tgl(c.validTo)}` },
           { key: 'issued', label: 'Terbit', align: 'right' }, { key: 'used', label: 'Ditukar', align: 'right' },
           { key: 'activeLeft', label: 'Masih aktif', align: 'right', render: (c) => (c.revokedAt ? <span className="text-charcoal/50">ditarik</span> : c.activeLeft) },
           { key: 'act', label: '', render: (c) => ctx.privileged && !c.revokedAt && <span className="flex gap-2">

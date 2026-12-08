@@ -62,7 +62,7 @@ export default function Rating({ ctx }) {
         <Table cols={[{ key: 'at', label: 'Waktu', render: (f) => fmtTanggal(f.at, { hour: '2-digit', minute: '2-digit' }) }, { key: 'outlet', label: 'Outlet' },
           { key: 'rating', label: 'Rasa', render: (f) => `${emoji(f.rating)} ${f.rating}` }, { key: 'service', label: 'Pelayanan', render: (f) => (f.service ? `${emoji(f.service)} ${f.service}` : '–') },
           { key: 'tags', label: 'Tag', render: (f) => f.tags.join(', ') || '–' }, { key: 'comment', label: 'Ditulis sendiri' }]} rows={data.items} empty="Belum ada rating. Rating masuk saat member menilai kunjungan sebelumnya di scan berikutnya atau di halaman Stamp & voucher saya." /></div>
-      <p className="text-xs text-charcoal/60">Skala: 😖 Kecewa · 😕 Kurang · 🙂 Biasa aja · 😄 Puas · 🤩 Puas banget. Kelompok: Tidak puas (1–2), Biasa (3), Puas (4–5). Data tersedia untuk Service Excellence Dashboard lewat <code>GET /api/public-metrics/ratings</code>.</p>
+      <p className="text-xs text-charcoal/60">Skala: 😖 Kecewa · 😕 Kurang · 🙂 Biasa aja · 😄 Puas · 🤩 Puas banget. Kelompok: Tidak puas (1–2), Biasa (3), Puas (4–5).</p>
     </div>
   )
 }

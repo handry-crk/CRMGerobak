@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fmtTanggal } from '../api.js'
 import { adminApi, daysAgo, today } from './adminApi.js'
-import { Field, RangePicker, Table, Tile } from './ui.jsx'
+import { Field, RangePicker, Table, Tile, tgl } from './ui.jsx'
 
 const STATUS = {
   cocok: 'Cocok', hadiah_lebih: 'Hadiah keluar > voucher (crew bagi-bagi?)', voucher_lebih: 'Voucher > hadiah keluar (akun fiktif?)', belum_lapor: 'Ops belum lapor',
@@ -38,7 +38,7 @@ export default function AntiFraud({ ctx }) {
           <li>1 stamp per nomor per gerobak per hari · maks 2 per hari · jeda 20 menit (ubah di Pengaturan).</li>
           <li>Scan dari luar radius gerobak <b>ditolak</b>; stamp tanpa izin lokasi dibatasi per 7 hari (Pengaturan). Pastikan koordinat tiap gerobak terisi benar.</li>
           <li>GPS palsu: perpindahan yang mustahil (mis. ditolak dari 12 km lalu 3 menit kemudian “di gerobak”) ditolak dan masuk daftar peringatan; member dengan ≥8 stamp dalam 14 hari muncul di Ringkasan untuk ditinjau.</li>
-          <li>Voucher reward baru bisa ditukar <b>H+1</b>; kuota penukaran per gerobak per hari (Pengaturan).</li>
+          <li>Voucher reward baru bisa ditukar <b>besok harinya</b>; kuota penukaran per gerobak per hari (Pengaturan).</li>
           <li>Nomor crew & keluarga: stamp tercatat, <b>tanpa voucher</b>, tidak masuk KPI.</li>
           <li>Rekonsiliasi: hadiah gratis yang benar-benar keluar (laporan Ops per hari) vs voucher yang ditukar di sistem.</li>
         </ul>
@@ -55,7 +55,7 @@ export default function AntiFraud({ ctx }) {
         <div className="text-sm font-bold mb-2">Rekonsiliasi hadiah per outlet-hari</div>
         <Table
           cols={[
-            { key: 'day', label: 'Tanggal' }, { key: 'outlet', label: 'Outlet' },
+            { key: 'day', label: 'Tanggal', render: (r) => tgl(r.day) }, { key: 'outlet', label: 'Outlet' },
             { key: 'redeemed', label: 'Voucher ditukar', align: 'right' },
             { key: 'rewardsGiven', label: 'Hadiah keluar (Ops)', align: 'right', render: (r) => r.rewardsGiven ?? '–' },
             { key: 'diff', label: 'Selisih', align: 'right', render: (r) => (r.diff === null ? '–' : (r.diff > 0 ? '+' : '') + r.diff) },

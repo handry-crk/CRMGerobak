@@ -37,11 +37,11 @@ const SECTIONS = [
     </ul>],
   ]],
   ['Arti tiap menu', [
-    ['Ringkasan', 'dashboard kpi scan rate repeat', () => <>Angka utama per periode dan area. <b>Scan rate</b> = stamp dibanding transaksi (butuh angka transaksi dari Ops). <b>Repeat 30D</b> = member yang kembali dalam 30 hari. Kotak “perlu ditinjau” menampilkan member dengan pola tidak wajar.</>],
+    ['Ringkasan', 'dashboard kpi scan rate repeat', () => <>Angka utama per periode dan area. <b>Tingkat scan</b> = stamp dibanding transaksi (butuh angka transaksi dari Ops). <b>Kembali dalam 30 hari</b> = member yang kembali dalam 30 hari. Kotak “perlu ditinjau” menampilkan member dengan pola tidak wajar.</>],
     ['Outlet & QR', 'gerobak stiker qr ganti impor csv koordinat', () => <>Daftar gerobak, stiker QR, dan detail per gerobak. <b>Ganti QR</b> dipakai bila stiker bocor atau disalahgunakan: QR lama langsung mati, jadi stiker baru harus dipasang hari itu juga.</>],
     ['Member', 'cari nomor nama blokir stamp manual hapus', () => <>Cari dengan nomor atau nama. Di detail member bisa menambah/mengurangi stamp, memberi voucher manual, memblokir, atau menghapus akun (semua wajib alasan dan tercatat).</>],
     ['Voucher', 'campaign terbitkan tarik hanguskan', () => <>Tiga jenis: <b>Reward</b> (otomatis saat stamp penuh), <b>Balik Lagi</b> (otomatis untuk member baru), dan <b>Campaign</b> (diterbitkan dari sini untuk segmen tertentu, jumlah terbit bisa dibatasi). Campaign bisa ditarik; voucher per member bisa dihanguskan.</>],
-    ['Rating', 'penilaian rasa pelayanan keluhan', () => <>Penilaian rasa (diisi setelah dimakan, di kunjungan berikutnya) dan pelayanan. Saring yang rendah untuk ditindaklanjuti.</>],
+    ['Rating', 'penilaian rasa pelayanan keluhan', () => <>Penilaian rasa (diisi setelah dimakan, di kunjungan berikutnya) dan pelayanan. Saring yang rendah untuk ditindaklanjuti. Data rating juga tersedia untuk Service Excellence Dashboard lewat <code>GET /api/public-metrics/ratings</code> (butuh kunci API).</>],
     ['Anti-fraud', 'crew rekonsiliasi kuota peringatan', () => <>Nomor crew, rekonsiliasi hadiah keluar vs voucher ditukar, dan daftar peringatan.</>],
     ['Pengaturan', 'program admin pin audit log job', () => <>Aturan program, anti-abuse, data pribadi, akun admin, ganti PIN, dan audit log (siapa mengubah apa). Mengubah aturan program langsung berlaku untuk semua customer.</>],
   ]],

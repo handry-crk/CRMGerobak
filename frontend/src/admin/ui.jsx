@@ -124,3 +124,17 @@ export function RangePicker({ from, to, setFrom, setTo, area, setArea, areas }) 
     </div>
   )
 }
+
+
+// ---- Label ramah untuk kode internal ----
+export const REASON_LABEL = { already_today: 'Sudah stamp hari ini', over_limit: 'Melebihi batas harian', too_fast: 'Terlalu cepat dari stamp sebelumnya', blocked: 'Akun diblokir', jauh: 'Di luar radius gerobak', need_location: 'Perlu izin lokasi', lokasi_tidak_wajar: 'Lokasi tidak wajar' }
+export const FLAG_LABEL = { jauh: 'jauh dari gerobak', tanpa_lokasi: 'tanpa lokasi', device_baru: 'HP baru', cepat: 'terlalu cepat', over_limit: 'lewat batas harian', gps_curiga: 'GPS tidak wajar', lokasi_tanpa_akurasi: 'lokasi tanpa akurasi' }
+export const VOUCHER_STATUS = { active: 'Aktif', scheduled: 'Terjadwal', used: 'Ditukar', expired: 'Hangus' }
+// Tanggal ringkas untuk tabel & grafik: "8 Des 2026" / "8 Des"
+export const tgl = (d, withYear = true) => (d ? new Date(d.length === 10 ? d + 'T00:00:00+07:00' : d).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }) : '–')
+
+/** Input rupiah: tampil dengan titik ribuan (6.000), nilai yang disimpan tetap angka polos. */
+export function RpInput({ value, onChange, ...rest }) {
+  const shown = value === '' || value === null || value === undefined ? '' : new Intl.NumberFormat('id-ID').format(Number(String(value).replace(/\D/g, '')) || 0)
+  return <input className="input" inputMode="numeric" {...rest} value={shown} onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} />
+}

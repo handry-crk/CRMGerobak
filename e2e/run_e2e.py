@@ -79,7 +79,7 @@ async def main(base: str, chrome: str, shots: str):
 
         async def t_admin_login():
             await admin_login("Admin", "1234")
-            await ad.wait_for_selector("text=Member aktif 30D")
+            await ad.wait_for_selector("text=Member aktif 30 hari")
             await ad.screenshot(path=f"{shots}/a01_ringkasan.png")
         await step("Admin: login Manager & Ringkasan tampil", t_admin_login())
 

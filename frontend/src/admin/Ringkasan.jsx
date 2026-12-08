@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { adminApi, daysAgo, today } from './adminApi.js'
-import { Bars, RangePicker, StackedBars, Table, Tile } from './ui.jsx'
+import { Bars, RangePicker, StackedBars, Table, Tile, tgl } from './ui.jsx'
 
 function insightPerHour(perHour) {
   const top = [...perHour].sort((a, b) => b.stamps - a.stamps).slice(0, 2).filter((h) => h.stamps > 0)
@@ -39,18 +39,18 @@ export default function Ringkasan({ ctx }) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Tile label="Member baru" value={k.newMembers} />
-        <Tile label="Member aktif 30D" value={k.activeMembers30d} sub="≥ 1 stamp dalam 30 hari" />
+        <Tile label="Member aktif 30 hari" value={k.activeMembers30d} sub="≥ 1 stamp dalam 30 hari" />
         <Tile label="Stamp" value={k.stamps} sub={`${k.uniqueMembers} member unik`} />
-        <Tile label="Scan rate" value={k.scanRatePct} suffix="%" sub={k.transactions ? `${k.transactions} transaksi (input manual)` : 'Isi transaksi per outlet-day di tab Outlet'} />
-        <Tile label="Repeat 30D" value={k.repeat30d.pct} suffix="%" sub={k.repeat30d.cohort ? `${k.repeat30d.repeat} dari ${k.repeat30d.cohort} member` : 'Kohort belum berumur 30 hari'} />
-        <Tile label="Redemption reward" value={k.redemptionPct} suffix="%" sub={`${k.rewardUsed} dari ${k.rewardIssued} voucher`} />
+        <Tile label="Tingkat scan" value={k.scanRatePct} suffix="%" sub={k.transactions ? `${k.transactions} transaksi (input manual)` : 'Isi transaksi harian di menu Outlet'} />
+        <Tile label="Kembali dalam 30 hari" value={k.repeat30d.pct} suffix="%" sub={k.repeat30d.cohort ? `${k.repeat30d.repeat} dari ${k.repeat30d.cohort} member` : 'Member belum ada yang berumur 30 hari'} />
+        <Tile label="Reward ditukar" value={k.redemptionPct} suffix="%" sub={`${k.rewardUsed} dari ${k.rewardIssued} voucher`} />
         <Tile label="Balik Lagi dipakai" value={k.balikLagiPct} suffix="%" sub={`${k.balikLagiUsed} dari ${k.balikLagiIssued} voucher`} />
-        <Tile label="Rating" value={k.avgRating} sub={`${k.ratings} rating`} />
+        <Tile label="Rating rata-rata" value={k.avgRating} sub={`${k.ratings} rating`} />
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
         <div className="card">
-          <Bars data={perDay} xKey="day" yKey="stamps" label="Stamp per hari" formatX={(d) => d.slice(5)} />
+          <Bars data={perDay} xKey="day" yKey="stamps" label="Stamp per hari" formatX={(d) => tgl(d, false)} />
           <p className="text-xs text-charcoal/70 mt-2">{total ? `Total ${total} stamp; hari tertinggi ${best.day} (${best.stamps}).` : 'Belum ada stamp pada periode ini.'}</p>
         </div>
         <div className="card">
@@ -69,9 +69,9 @@ export default function Ringkasan({ ctx }) {
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="card"><div className="text-sm font-bold mb-2">Top 10 outlet</div>
+        <div className="card"><div className="text-sm font-bold mb-2">Gerobak teratas</div>
           <Table cols={[{ key: 'name', label: 'Outlet' }, { key: 'stamps', label: 'Stamp', align: 'right' }, { key: 'members', label: 'Member', align: 'right' }, { key: 'perOpenDay', label: '/hari buka', align: 'right' }]} rows={data.charts.topOutlets} /></div>
-        <div className="card"><div className="text-sm font-bold mb-2">Bottom 10 outlet</div>
+        <div className="card"><div className="text-sm font-bold mb-2">Gerobak terbawah</div>
           <Table cols={[{ key: 'name', label: 'Outlet' }, { key: 'stamps', label: 'Stamp', align: 'right' }, { key: 'members', label: 'Member', align: 'right' }]} rows={data.charts.bottomOutlets} /></div>
       </div>
     </div>
