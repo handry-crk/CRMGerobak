@@ -143,11 +143,11 @@ export default function Settings({ ctx }) {
           <Field label="Maks. stamp / outlet / hari"><input className="input" disabled={ro} value={s.maxStampsPerOutletPerDay} onChange={set('maxStampsPerOutletPerDay')} /></Field>
           <Field label="Maks. stamp / hari"><input className="input" disabled={ro} value={s.maxStampsPerDay} onChange={set('maxStampsPerDay')} /></Field>
           <Field label="Jeda minimal (menit)"><input className="input" disabled={ro} value={s.minMinutesBetweenStamps} onChange={set('minMinutesBetweenStamps')} /></Field>
-          <Field label="Scan dari luar radius gerobak"><select className="input" disabled={ro} value={s.geofenceMode || 'tolak'} onChange={set('geofenceMode')}><option value="tolak">Tolak stamp (disarankan)</option><option value="tandai">Tetap beri stamp, hanya ditandai</option></select></Field>
+          <Field label="Scan dari luar radius"><select className="input" disabled={ro} value={s.geofenceMode || 'tolak'} onChange={set('geofenceMode')}><option value="tolak">Tolak stamp (disarankan)</option><option value="tandai">Tetap beri stamp, hanya ditandai</option></select></Field>
           <Field label="Radius lokasi (meter)"><input className="input" disabled={ro} value={s.geofenceM} onChange={set('geofenceM')} /></Field>
-          <Field label="Stamp tanpa izin lokasi / member / 7 hari (0 = lokasi wajib)"><input className="input" disabled={ro} value={s.noLocationStampsPer7d ?? 1} onChange={set('noLocationStampsPer7d')} /></Field>
-          <Field label="Reward bisa ditukar setelah (hari, 0 = hari yang sama)"><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
-          <Field label="Kuota penukaran / gerobak / hari (0 = tanpa batas)"><input className="input" disabled={ro} value={s.maxRedemptionsPerOutletPerDay} onChange={set('maxRedemptionsPerOutletPerDay')} /></Field>
+          <Field label="Stamp tanpa lokasi / 7 hari" hint="Per member. 0 = lokasi wajib."><input className="input" disabled={ro} value={s.noLocationStampsPer7d ?? 1} onChange={set('noLocationStampsPer7d')} /></Field>
+          <Field label="Reward ditukar setelah (hari)" hint="0 = hari yang sama."><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
+          <Field label="Kuota penukaran / gerobak / hari" hint="0 = tanpa batas."><input className="input" disabled={ro} value={s.maxRedemptionsPerOutletPerDay} onChange={set('maxRedemptionsPerOutletPerDay')} /></Field>
         </div>
         <div className="font-extrabold pt-2">Voucher Balik Lagi (member baru)</div>
         <div className="grid md:grid-cols-5 gap-3">
@@ -156,7 +156,7 @@ export default function Settings({ ctx }) {
           <Field label="Nilai (Rp)"><RpInput disabled={ro} value={s.welcomeVoucher.valueRp} onChange={(v) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, valueRp: v } })} /></Field>
           <Field label="Min. belanja (Rp)"><RpInput disabled={ro} value={s.welcomeVoucher.minSpendRp} onChange={(v) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, minSpendRp: v } })} /></Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Mulai setelah (hari)"><input className="input" disabled={ro} value={s.welcomeVoucher.startAfterDays} onChange={setW('startAfterDays')} /></Field>
+            <Field label="Mulai (hari)" hint="Setelah daftar."><input className="input" disabled={ro} value={s.welcomeVoucher.startAfterDays} onChange={setW('startAfterDays')} /></Field>
             <Field label="Berlaku (hari)"><input className="input" disabled={ro} value={s.welcomeVoucher.validDays} onChange={setW('validDays')} /></Field>
           </div>
         </div>
@@ -170,9 +170,9 @@ export default function Settings({ ctx }) {
         </div>
         <div className="font-extrabold pt-2">Data pribadi (UU PDP)</div>
         <div className="grid md:grid-cols-3 gap-3">
-          <Field label="Pengendali data (tampil di Kebijakan Privasi)"><input className="input" disabled={ro} value={s.privacyController || ''} onChange={set('privacyController')} /></Field>
-          <Field label="Kontak permintaan data (WA / email resmi)"><input className="input" disabled={ro} value={s.privacyContact || ''} onChange={set('privacyContact')} placeholder="Wajib diisi sebelum pilot" /></Field>
-          <Field label="Hapus otomatis akun tidak aktif (bulan, 0 = tidak)"><input className="input" disabled={ro} value={s.retentionInactiveMonths ?? 24} onChange={set('retentionInactiveMonths')} /></Field>
+          <Field label="Pengendali data" hint="Tampil di Kebijakan Privasi."><input className="input" disabled={ro} value={s.privacyController || ''} onChange={set('privacyController')} /></Field>
+          <Field label="Kontak permintaan data" hint="WA atau email resmi."><input className="input" disabled={ro} value={s.privacyContact || ''} onChange={set('privacyContact')} placeholder="Wajib diisi sebelum pilot" /></Field>
+          <Field label="Hapus akun tidak aktif (bulan)" hint="Otomatis. 0 = tidak dihapus."><input className="input" disabled={ro} value={s.retentionInactiveMonths ?? 24} onChange={set('retentionInactiveMonths')} /></Field>
         </div>
         {!s.privacyContact && <div className="text-sm text-brand font-bold">Kontak permintaan data masih kosong. Isi dulu supaya customer tahu ke mana bertanya soal datanya.</div>}
         <p className="text-xs text-charcoal/70">Kebijakan Privasi untuk customer: <a className="underline" href="/privasi" target="_blank" rel="noopener">buka halamannya</a>. Customer bisa menghapus akunnya sendiri dari halaman “Stamp &amp; voucher saya”.</p>

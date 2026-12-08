@@ -56,7 +56,7 @@ export default function Rating({ ctx }) {
       <div className="grid md:grid-cols-3 gap-4">
         <div className="card"><div className="text-sm font-bold mb-2">Tag terbanyak</div>{tags.length === 0 && <div className="text-sm text-charcoal/70">Belum ada.</div>}{tags.map(([t, n]) => <div key={t} className="flex justify-between text-sm py-0.5"><span>{t}</span><b>{n}</b></div>)}</div>
         <div className="card md:col-span-2"><div className="text-sm font-bold mb-2">Per outlet</div>
-          <Table cols={[{ key: 'outlet', label: 'Outlet' }, { key: 'n', label: 'Rating', align: 'right' }, { key: 'avg', label: 'Rasa', align: 'right' }, { key: 'avgService', label: 'Pelayanan', align: 'right', render: (r) => r.avgService ?? '–' }, { key: 'csatPct', label: '% Puas', align: 'right', render: (r) => `${r.csatPct}%` }]} rows={data.perOutlet} /></div>
+          <Table cols={[{ key: 'outlet', label: 'Outlet' }, { key: 'n', label: 'Jumlah penilaian', align: 'right' }, { key: 'avg', label: 'Rasa', align: 'right' }, { key: 'avgService', label: 'Pelayanan', align: 'right', render: (r) => r.avgService ?? '–' }, { key: 'csatPct', label: '% Puas', align: 'right', render: (r) => `${r.csatPct}%` }]} rows={data.perOutlet} /></div>
       </div>
       <div className="card"><div className="text-sm font-bold mb-2">Rating & komentar terbaru</div>
         <Table cols={[{ key: 'at', label: 'Waktu', render: (f) => fmtTanggal(f.at, { hour: '2-digit', minute: '2-digit' }) }, { key: 'outlet', label: 'Outlet' },

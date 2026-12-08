@@ -83,6 +83,8 @@ const SECTIONS = [
   ]],
 ]
 
+const slug = (t) => 'p-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
 export default function Panduan({ ctx }) {
   const [q, setQ] = useState('')
   const [copied, setCopied] = useState(false)
@@ -93,7 +95,8 @@ export default function Panduan({ ctx }) {
     return SECTIONS.map(([t, items]) => [t, items.filter(([title, keys]) => (title + ' ' + keys + ' ' + t).toLowerCase().includes(k))]).filter(([, items]) => items.length)
   }, [q])
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-6 lg:items-start">
+    <div className="space-y-4 min-w-0">
       <div className="card bg-tint/40 border-brand space-y-2">
         <div className="font-extrabold">Panduan Crew</div>
         <p className="text-sm">Halaman untuk crew gerobak: cara mengajak scan, membaca layar penukaran, aturan, dan jawaban untuk pertanyaan customer. Bisa dibuka di HP tanpa login dan bisa dicetak.</p>
@@ -108,7 +111,7 @@ export default function Panduan({ ctx }) {
       <input className="input" placeholder="Cari di panduan admin, mis. GPS, ekspor, ganti HP…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari di panduan" />
       {shown.length === 0 && <div className="card text-sm text-charcoal/70">Tidak ada panduan yang cocok dengan “{q}”.</div>}
       {shown.map(([title, items]) => (
-        <section key={title}>
+        <section key={title} id={slug(title)} className="scroll-mt-4">
           <h2 className="font-extrabold mb-2">{title}</h2>
           <div className="space-y-2">
             {items.map(([t, , body]) => (
@@ -120,6 +123,19 @@ export default function Panduan({ ctx }) {
           </div>
         </section>
       ))}
+    </div>
+    {/* Laptop: daftar isi menempel di kanan */}
+    <aside className="hidden lg:block sticky top-4 card text-sm" aria-label="Daftar isi panduan">
+      <div className="font-extrabold mb-2">Daftar isi</div>
+      <nav className="flex flex-col gap-1">
+        {shown.map(([title, items]) => (
+          <a key={title} href={`#${slug(title)}`} className="flex justify-between gap-2 py-1 text-deep font-bold hover:underline" onClick={(e) => { e.preventDefault(); document.getElementById(slug(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+            <span>{title}</span><span className="text-charcoal/70 font-normal">{items.length}</span>
+          </a>
+        ))}
+        {shown.length === 0 && <span className="text-charcoal/70">Tidak ada hasil.</span>}
+      </nav>
+    </aside>
     </div>
   )
 }

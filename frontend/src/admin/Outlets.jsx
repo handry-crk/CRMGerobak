@@ -121,7 +121,11 @@ export default function Outlets({ ctx }) {
           <div className="card w-full max-w-4xl space-y-3 max-h-[90vh] overflow-auto" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start gap-3">
               <div><div className="font-extrabold text-lg">{detail.outlet.name}</div><div className="text-xs text-charcoal/70">{detail.outlet.code} · {detail.outlet.area} · 30 hari terakhir</div>
-                <div className="text-xs mt-1 break-all">URL QR: <code>{detail.outlet.url}</code>{detail.outlet.qrRotatedAt ? ` · QR diganti ${fmtTanggal(detail.outlet.qrRotatedAt)}` : ''}</div></div>
+                <div className="text-xs mt-1 flex flex-wrap items-center gap-2">
+                  <button type="button" className="underline font-bold text-deep" title={detail.outlet.url} onClick={() => { navigator.clipboard?.writeText(detail.outlet.url); ctx.notify('Tautan QR disalin') }}>Salin tautan QR</button>
+                  <span className="text-charcoal/70 truncate max-w-[260px]">{detail.outlet.url.replace(/^https?:\/\//, '')}</span>
+                  {detail.outlet.qrRotatedAt && <span className="text-charcoal/70">· QR diganti {tgl(detail.outlet.qrRotatedAt)}</span>}
+                </div></div>
               <div className="flex gap-2">
                 {ctx.privileged && <button className="btn-ghost" onClick={() => { setEditing({ ...detail.outlet }); setDetail(null) }}>Edit</button>}
                 <button className="btn-ghost" onClick={() => setDetail(null)}>Tutup</button>
@@ -133,11 +137,14 @@ export default function Outlets({ ctx }) {
               <div className="card"><div className="text-xs text-charcoal/70">Rating</div><div className="text-xl font-extrabold text-brand">{detail.avgRating ?? '–'}</div></div>
             </div>
             <div>
-              <div className="text-sm font-bold mb-1">Heatmap hari × jam</div>
-              <div className="overflow-x-auto"><table className="text-[10px]"><tbody>
+              <div className="text-sm font-bold mb-1">Heatmap hari × jam <span className="font-normal text-xs text-charcoal/70">· jam ramai stamp (WIB)</span></div>
+              <div className="overflow-x-auto"><table className="text-[11px]">
+                {detail.heatmap.length > 0 && <thead><tr><th />{Array.from({ length: 24 }).map((_, h) => <th key={h} className="font-normal text-charcoal/70 text-center w-4">{h % 3 === 0 ? String(h).padStart(2, '0') : ''}</th>)}</tr></thead>}
+                <tbody>
                 {detail.heatmap.map((r) => <tr key={r.day}><td className="pr-2 whitespace-nowrap">{tgl(r.day, false)}</td>{r.hours.map((n, h) => <td key={h} title={`${h}.00: ${n}`} style={{ background: n ? `rgba(215,25,31,${Math.min(1, 0.15 + n / 10)})` : '#F3EEEE' }} className="w-4 h-4 border border-white" />)}</tr>)}
                 {detail.heatmap.length === 0 && <tr><td className="text-charcoal/70">Belum ada stamp.</td></tr>}
               </tbody></table></div>
+              {detail.heatmap.length > 0 && <div className="mt-1 flex items-center gap-1.5 text-[11px] text-charcoal/70">Sepi{[0, 0.25, 0.5, 0.8, 1].map((a) => <i key={a} className="inline-block w-4 h-3 border border-white" style={{ background: a ? `rgba(215,25,31,${a})` : '#F3EEEE' }} />)}Ramai · arahkan kursor ke kotak untuk jumlahnya</div>}
             </div>
             {(
               <form onSubmit={saveTx} className="flex flex-wrap gap-2 items-end">

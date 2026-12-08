@@ -171,7 +171,7 @@ async def main(base: str, chrome: str, shots: str):
 
         async def t_staff():
             await ad.click('a:has-text("Anti-fraud")')
-            await ad.wait_for_selector("text=Nomor crew & keluarga")
+            await ad.wait_for_selector('text="Nomor crew & keluarga"')
             await ad.fill('input[placeholder="08…"]', "0899 0000 111")
             await ad.fill('input[placeholder="BDG-BRG-01"]', "BDG-BRG-01")
             await ad.click('button:text-is("Tambah")')

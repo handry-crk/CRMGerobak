@@ -96,8 +96,8 @@ export function Table({ cols, rows, empty = 'Belum ada data', onRow }) {
   )
 }
 
-export function Field({ label, children }) {
-  return <label className="block text-sm"><span className="font-bold">{label}</span><div className="mt-1">{children}</div></label>
+export function Field({ label, hint, children }) {
+  return <label className="block text-sm"><span className="font-bold">{label}</span><div className="mt-1">{children}</div>{hint && <span className="block mt-1 text-xs text-charcoal/70">{hint}</span>}</label>
 }
 
 export function Toast({ msg }) {
