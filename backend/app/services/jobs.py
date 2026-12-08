@@ -87,7 +87,7 @@ async def job_daily_digest(force: bool = False) -> dict:
     k = s["kpi"]
     alerts = await velocity_alerts(db)
     rows = "".join(f"<tr><td>{r['name']}</td><td align=right>{r['stamps']}</td><td align=right>{r['members']}</td></tr>" for r in s["outlets"][:15])
-    flagged = "".join(f"<li>{f['phone']} ({f.get('name') or '–'}): jauh {f['jauh7d']}×, perangkat baru {f['device7d']}×</li>" for f in s["flagged"]) or "<li>Tidak ada</li>"
+    flagged = "".join(f"<li>{f['phone']} ({f.get('name') or '–'}): GPS tidak wajar {f.get('gps7d', 0)}×, jauh {f['jauh7d']}×, perangkat baru {f['device7d']}×, {f.get('stamps14d', 0)} stamp/14 hari</li>" for f in s["flagged"]) or "<li>Tidak ada</li>"
     vel = "".join(f"<li>{a['outlet']}: {a['last10min']} stamp / 10 menit</li>" for a in alerts) or "<li>Tidak ada</li>"
     body = f"""<p>{format_tanggal(today, True)}</p>
 <ul><li>Member baru: <b>{k['newMembers']}</b></li><li>Stamp: <b>{k['stamps']}</b> dari {k['uniqueMembers']} member</li>

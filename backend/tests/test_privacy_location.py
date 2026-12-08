@@ -5,8 +5,8 @@ from app import db as dbmod
 from app.utils import add_days, today_wib
 
 pytestmark = pytest.mark.asyncio
-BRAGA = {"lat": -6.9175, "lng": 107.6098}
-JAUH = {"lat": -6.2000, "lng": 106.8166}  # Jakarta
+BRAGA = {"lat": -6.9175, "lng": 107.6098, "acc": 15}
+JAUH = {"lat": -6.2000, "lng": 106.8166, "acc": 15}  # Jakarta
 
 
 async def setup(client, admin, **settings):
@@ -42,6 +42,8 @@ async def test_member_scan_dari_jauh_tidak_dapat_stamp_lalu_berhasil_di_gerobak(
     await next_day(res["member"]["id"])
     far = (await stamp(client, o[0]["qrToken"], deviceToken=res["deviceToken"], **JAUH)).json()
     assert not far["granted"] and far["reason"] == "jauh" and far["stampsActive"] == 1
+    # beberapa jam kemudian benar-benar mampir (perjalanan Jakarta–Bandung yang wajar)
+    await dbmod.get_db().stamps.update_one({"_id": far["stampId"]}, {"$set": {"at": "2026-01-01T00:00:00Z"}})
     ok = (await stamp(client, o[0]["qrToken"], deviceToken=res["deviceToken"], **BRAGA)).json()
     assert ok["granted"] and ok["stampsActive"] == 2
 
@@ -51,7 +53,7 @@ async def test_akurasi_gps_buruk_tidak_menolak_customer_di_gerobak(client, admin
     # ±700 m dari gerobak tapi akurasi GPS 800 m → masih diterima; akurasi tidak bisa menutupi jarak antarkota
     r = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", lat=-6.9238, lng=107.6098, acc=800)).json()
     assert r["granted"]
-    r2 = await stamp(client, o[0]["qrToken"], phone="081234567891", name="Rani", **JAUH, acc=99999)
+    r2 = await stamp(client, o[0]["qrToken"], phone="081234567891", name="Rani", lat=-6.2, lng=106.8166, acc=99999)
     assert r2.status_code == 403
 
 
@@ -145,3 +147,54 @@ async def test_info_privasi_publik(client, admin):
     await setup(client, admin, privacyContact="WA 0800-000-000")
     p = (await client.get("/api/privacy")).json()
     assert p["contact"] == "WA 0800-000-000" and p["retentionMonths"] == 24 and p["locationCheck"] is True
+
+
+async def test_gps_palsu_ditolak_dari_jauh_lalu_tiba_tiba_di_gerobak(client, admin):
+    o = await setup(client, admin)
+    res = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", **BRAGA)).json()
+    await next_day(res["member"]["id"])
+    dev = res["deviceToken"]
+    assert (await stamp(client, o[0]["qrToken"], deviceToken=dev, **JAUH)).json()["reason"] == "jauh"
+    spoof = (await stamp(client, o[0]["qrToken"], deviceToken=dev, **BRAGA)).json()  # beberapa detik kemudian "di Braga"
+    assert not spoof["granted"] and spoof["reason"] == "lokasi_tidak_wajar" and spoof["stampsActive"] == 1
+    db = dbmod.get_db()
+    assert await db.alerts.count_documents({"type": "gps_curiga"}) == 1
+    summ = (await client.get("/api/admin/summary", headers=admin)).json()
+    assert any(f["gps7d"] >= 1 for f in summ["flagged"])
+
+
+async def test_gps_meleset_lalu_dikoreksi_tetap_diterima(client, admin):
+    o = await setup(client, admin)
+    res = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", **BRAGA)).json()
+    await next_day(res["member"]["id"])
+    # pembacaan pertama meleset 2,5 km (ditolak), "Cek lokasi lagi" memberi posisi benar → bukan kecurigaan
+    assert (await stamp(client, o[0]["qrToken"], deviceToken=res["deviceToken"], lat=-6.9400, lng=107.6098, acc=30)).json()["reason"] == "jauh"
+    assert (await stamp(client, o[0]["qrToken"], deviceToken=res["deviceToken"], **BRAGA)).json()["granted"]
+
+
+async def test_dua_gerobak_beda_kota_dalam_hitungan_menit_ditolak(client, admin):
+    o = await setup(client, admin)
+    res = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", **BRAGA)).json()
+    depok = next(x for x in o if x["code"] == "JKT-MGD-01")
+    r = (await stamp(client, depok["qrToken"], deviceToken=res["deviceToken"], lat=-6.3860, lng=106.8290, acc=15)).json()
+    assert not r["granted"] and r["reason"] == "lokasi_tidak_wajar"
+    # pindah gerobak dalam kota yang sama tetap wajar
+    r2 = (await stamp(client, o[1]["qrToken"], deviceToken=res["deviceToken"], lat=-6.9218, lng=107.6070, acc=15)).json()
+    assert r2["granted"]
+
+
+async def test_koordinat_tanpa_akurasi_tidak_dipercaya(client, admin):
+    o = await setup(client, admin, noLocationStampsPer7d=0)
+    r = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", lat=-6.9175, lng=107.6098)).json()
+    assert not r["granted"] and r["reason"] == "need_location"
+
+
+async def test_member_sangat_sering_muncul_untuk_ditinjau(client, admin):
+    o = await setup(client, admin)
+    res = (await stamp(client, o[0]["qrToken"], phone="081234567890", name="Dina", **BRAGA)).json()
+    db = dbmod.get_db()
+    s = await db.stamps.find_one({})
+    for i in range(1, 9):
+        await db.stamps.insert_one({**s, "_id": f"stp_x{i}", "day": add_days(today_wib(), -i), "requestId": f"x{i}"})
+    summ = (await client.get("/api/admin/summary", headers=admin)).json()
+    assert any(f["stamps14d"] >= 8 for f in summ["flagged"])

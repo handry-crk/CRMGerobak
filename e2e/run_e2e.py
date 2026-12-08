@@ -191,7 +191,7 @@ async def main(base: str, chrome: str, shots: str):
 
         # ============ CUSTOMER ============
         cctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
-                                         geolocation={"latitude": -6.9175, "longitude": 107.6098}, permissions=["geolocation"])
+                                         geolocation={"latitude": -6.9175, "longitude": 107.6098, "accuracy": 20}, permissions=["geolocation"])
         pg = await cctx.new_page()
         pg.on("pageerror", lambda e: errors.append("customer: " + str(e)))
         qr1, qr2, qr3 = outs[0]["qrToken"], outs[1]["qrToken"], outs[2]["qrToken"]
@@ -382,7 +382,7 @@ async def main(base: str, chrome: str, shots: str):
         await step("Admin: Manager reset PIN Viewer → login PIN sementara → Viewer ganti PIN sendiri", t_reset_pin())
 
         # ============ LOKASI & PRIVASI ============
-        JKT, BRAGA, DAGO = ({"latitude": -6.2, "longitude": 106.8166}, {"latitude": -6.9175, "longitude": 107.6098}, {"latitude": -6.8853, "longitude": 107.6134})
+        JKT, BRAGA, DAGO = ({"latitude": -6.2, "longitude": 106.8166, "accuracy": 20}, {"latitude": -6.9175, "longitude": 107.6098, "accuracy": 20}, {"latitude": -6.8853, "longitude": 107.6134, "accuracy": 20})
         lctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, geolocation=JKT, permissions=["geolocation"])
         lp = await lctx.new_page()
         lp.on("pageerror", lambda e: errors.append("lokasi: " + str(e)))

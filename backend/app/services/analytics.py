@@ -179,18 +179,28 @@ async def flagged_members(db: AsyncIOMotorDatabase, outlet_ids: list[str] | None
         q["outletId"] = {"$in": outlet_ids}
     jauh: Counter = Counter()
     devices: Counter = Counter()
+    gps: Counter = Counter()
     async for s in db.stamps.find(q, {"memberId": 1, "flags": 1}):
         fl = s.get("flags") or []
         if "jauh" in fl:
             jauh[s["memberId"]] += 1
         if "device_baru" in fl:
             devices[s["memberId"]] += 1
-    ids = {m for m, c in jauh.items() if c >= 3} | {m for m, c in devices.items() if c >= 3}
+        if "gps_curiga" in fl or "lokasi_tanpa_akurasi" in fl:
+            gps[s["memberId"]] += 1
+    # Sangat sering: ≥8 stamp dalam 14 hari (pembeli asli jarang sesering ini; pola khas stamp tanpa beli)
+    q14 = {**q, "day": {"$gte": add_days(today_wib(), -13)}, "granted": True, "isStaff": {"$ne": True}}
+    sering: Counter = Counter()
+    async for s in db.stamps.find(q14, {"memberId": 1}):
+        sering[s["memberId"]] += 1
+    sering = Counter({m: c for m, c in sering.items() if c >= 8})
+    ids = {m for m, c in jauh.items() if c >= 3} | {m for m, c in devices.items() if c >= 3} | set(gps) | set(sering)
     out = []
     async for m in db.members.find({"_id": {"$in": list(ids)}}):
         out.append({
             "id": m["_id"], "phone": m["phone"], "name": m.get("name"), "blocked": m.get("blocked", False),
             "jauh7d": jauh.get(m["_id"], 0), "device7d": devices.get(m["_id"], 0), "visits": m.get("visits", 0),
+            "gps7d": gps.get(m["_id"], 0), "stamps14d": sering.get(m["_id"], 0),
         })
     return out
 

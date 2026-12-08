@@ -177,6 +177,27 @@ async def evaluate_rules(db: AsyncIOMotorDatabase, member: dict, outlet: dict, s
     return True, None, None
 
 
+async def impossible_travel(db: AsyncIOMotorDatabase, member_id: str, outlet: dict, distance: int) -> str | None:
+    """Deteksi GPS palsu: bandingkan dengan scan member ini dalam 12 jam terakhir. Bila perpindahan minimal yang
+    tersirat > 5 km dan butuh kecepatan > 150 km/jam, lokasi yang dilaporkan tidak mungkin benar.
+    Contoh: scan dari rumah ditolak (12 km), 3 menit kemudian "sudah" di gerobak."""
+    now = now_utc()
+    since = iso(now - timedelta(hours=12))
+    async for s in db.stamps.find({"memberId": member_id, "at": {"$gte": since}, "distanceM": {"$ne": None}, "flags": {"$ne": "gps_curiga"}}).sort("at", -1).limit(10):
+        if s["outletId"] == outlet["_id"]:
+            moved = abs(int(s["distanceM"]) - distance)
+        else:
+            o = await db.outlets.find_one({"_id": s["outletId"]})
+            if not o or o.get("lat") is None or o.get("lng") is None:
+                continue
+            moved = haversine_m(float(o["lat"]), float(o["lng"]), float(outlet["lat"]), float(outlet["lng"])) - int(s["distanceM"]) - distance
+        moved -= 2 * 1000  # toleransi akurasi GPS di kedua pembacaan
+        hours = max((now - parse_iso(s["at"])).total_seconds(), 1) / 3600
+        if moved > 5000 and moved / 1000 / hours > 150:
+            return f"pindah ≥{moved / 1000:.0f} km dalam {max(1, round(hours * 60))} menit"
+    return None
+
+
 async def process_stamp(
     db: AsyncIOMotorDatabase,
     settings: dict,
@@ -198,6 +219,9 @@ async def process_stamp(
     block_mode = settings.get("geofenceMode", "tolak") == "tolak"
     has_coords = outlet.get("lat") is not None and outlet.get("lng") is not None
     distance, far = None, False
+    untrusted = lat is not None and lng is not None and not (acc and acc > 0)
+    if untrusted and block_mode:
+        lat = lng = None  # sensor lokasi asli selalu melaporkan akurasi; koordinat tanpa akurasi tidak dipercaya
     if lat is not None and lng is not None and has_coords:
         distance = round(haversine_m(lat, lng, float(outlet["lat"]), float(outlet["lng"])))
         margin = min(max(float(acc or 0), 0.0), 1000.0)  # toleransi ketidakakuratan GPS, dibatasi 1 km
@@ -248,6 +272,11 @@ async def process_stamp(
                                                     "day": {"$gte": add_days(today_wib(), -6)}})
             if used >= int(settings.get("noLocationStampsPer7d", 1)):
                 granted, reason, message = False, "need_location", "Biar stamp-nya masuk, izinkan lokasi dulu ya, Kak. Cuma buat mastiin Kakak lagi di gerobak."
+    suspicious = None
+    if granted and block_mode and distance is not None and not far:
+        suspicious = await impossible_travel(db, member["_id"], outlet, distance)
+        if suspicious:
+            granted, reason, message = False, "lokasi_tidak_wajar", "Lokasi Kakak belum bisa dipastikan. Coba lagi nanti ya, atau tunjukkan layar ini ke crew."
     if granted:
         # Kunci atomik per member-outlet-hari: request kembar yang datang bersamaan hanya satu yang lolos
         try:
@@ -261,6 +290,10 @@ async def process_stamp(
         flags.append("jauh")
     if no_loc:
         flags.append("tanpa_lokasi")
+    if untrusted:
+        flags.append("lokasi_tanpa_akurasi")
+    if suspicious:
+        flags.append("gps_curiga")
     if device_new:
         flags.append("device_baru")
     if reason == "too_fast":
@@ -296,10 +329,15 @@ async def process_stamp(
         "isStaff": bool(member.get("isStaff")),
     }
     await db.stamps.insert_one(stamp)
+    if suspicious:
+        await db.alerts.insert_one({
+            "_id": new_id("alr"), "type": "gps_curiga", "outletId": outlet["_id"], "outletCode": outlet["code"], "memberId": member["_id"],
+            "day": stamp["day"], "at": stamp["at"], "note": f"Lokasi tidak wajar ({mask_phone(member['phone'])}): {suspicious}",
+        })
 
     reward = None
     # Scan yang ditolak karena lokasi bukan kunjungan
-    update: dict = {"$set": {} if reason in ("jauh", "need_location") else {"lastVisitAt": iso(now), "lastOutletId": outlet["_id"]}}
+    update: dict = {"$set": {} if reason in ("jauh", "need_location", "lokasi_tidak_wajar") else {"lastVisitAt": iso(now), "lastOutletId": outlet["_id"]}}
     if granted:
         stamps_active = int(member.get("stampsActive", 0)) + 1
         inc = {"stampsTotal": 1, "visits": 1}

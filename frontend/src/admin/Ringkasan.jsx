@@ -63,7 +63,7 @@ export default function Ringkasan({ ctx }) {
         <div className="card">
           <div className="text-sm font-bold mb-2">Perlu dicek</div>
           {data.flagged.length === 0 && data.velocity.length === 0 && <div className="text-sm text-charcoal/60">Tidak ada anomali.</div>}
-          {data.flagged.map((f) => <div key={f.id} className="text-sm py-1 border-b border-line">{f.phone} {f.name ? `(${f.name})` : ''} — jauh {f.jauh7d}×, perangkat baru {f.device7d}× (7 hari){f.blocked ? ' · DIBLOKIR' : ''}</div>)}
+          {data.flagged.map((f) => <div key={f.id} className="text-sm py-1 border-b border-line">{f.phone} {f.name ? `(${f.name})` : ''} — {[f.gps7d ? `GPS tidak wajar ${f.gps7d}×` : null, f.jauh7d ? `scan dari jauh ${f.jauh7d}×` : null, f.device7d ? `perangkat baru ${f.device7d}×` : null, f.stamps14d ? `${f.stamps14d} stamp dalam 14 hari` : null].filter(Boolean).join(', ')}{f.blocked ? ' · DIBLOKIR' : ''}</div>)}
           {data.velocity.map((v) => <div key={v.outletId} className="text-sm py-1 border-b border-line text-brand font-bold">Lonjakan: {v.outlet} — {v.last10min} stamp / 10 menit</div>)}
         </div>
       </div>
