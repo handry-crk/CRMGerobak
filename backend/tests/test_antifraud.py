@@ -96,3 +96,16 @@ async def test_reconciliation_rows(client, admin, outlets):
     row = next(x for x in rec["rows"] if x["outletId"] == oid and x["day"] == today)
     assert row["redeemed"] == 1 and row["rewardsGiven"] == 3 and row["diff"] == 2 and row["status"] == "hadiah_lebih"
     assert len(rec["mismatch"]) == 1
+
+
+async def test_login_admin_dengan_email_terdaftar(client, admin):
+    await client.post("/api/admin/users", headers=admin, json={"name": "Faisal Ilham", "role": "CRM Lead", "pin": "5731", "email": "faisal@contoh.test"})
+    ok = await client.post("/api/admin/login", json={"name": "Faisal@Contoh.test", "pin": "5731"})
+    assert ok.status_code == 200 and ok.json()["user"]["name"] == "Faisal Ilham"
+    assert (await client.post("/api/admin/login", json={"name": "faisal ilham", "pin": "5731"})).status_code == 200
+    # email yang tidak terdaftar: pesan umum, tidak membocorkan akun mana yang ada
+    r = await client.post("/api/admin/login", json={"name": "orang@lain.test", "pin": "5731"})
+    assert r.status_code == 401 and r.json()["detail"]["message"] == "Nama atau PIN salah."
+    # email dipakai dua akun → tidak bisa dipakai login (ambigu)
+    await client.post("/api/admin/users", headers=admin, json={"name": "Faisal Dua", "role": "Area", "areas": ["Bandung"], "pin": "8264", "email": "faisal@contoh.test"})
+    assert (await client.post("/api/admin/login", json={"name": "faisal@contoh.test", "pin": "5731"})).status_code == 401

@@ -59,7 +59,12 @@ def enforce_rate(key: str, limit: int, window_sec: int = 60) -> None:
 
 async def admin_login(db: AsyncIOMotorDatabase, name: str, pin: str) -> dict:
     import re as _re
-    user = await db.admin_users.find_one({"name": {"$regex": f"^{_re.escape(name)}$", "$options": "i"}, "active": True})
+    rx = {"$regex": f"^{_re.escape(name)}$", "$options": "i"}
+    user = await db.admin_users.find_one({"name": rx, "active": True})
+    if not user and "@" in name:
+        # Boleh masuk dengan email yang terdaftar di akun, selama email itu hanya dipakai satu akun aktif
+        by_email = [u async for u in db.admin_users.find({"email": rx, "active": True}).limit(2)]
+        user = by_email[0] if len(by_email) == 1 else None
     if not user:
         raise HTTPException(401, {"code": "bad_login", "message": "Nama atau PIN salah."})
     locked = user.get("lockedUntil")

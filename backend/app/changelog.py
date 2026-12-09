@@ -2,6 +2,10 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 15, "date": "2026-12-09", "title": "Login bisa memakai email", "items": [
+        "Selain nama akun, admin bisa masuk dengan email yang terdaftar di akunnya (Pengaturan → Admin).",
+        "Pengingat: PIN mudah seperti 123456 ditolak sistem. Lupa PIN? Minta Manager menekan Reset PIN.",
+    ]},
     {"id": 14, "date": "2026-12-08", "title": "Tangga hadiah: hadiah berbeda di tiap jumlah stamp", "items": [
         "Pengaturan → Tangga hadiah: atur hadiah di stamp ke-3, ke-5, dan seterusnya (maks. 6 tingkat) dalam satu kartu.",
         "Tiap hadiah bisa diberi pilihan menu; customer memilih satu saat menukar dan pilihannya tampil di layar merah untuk crew.",
