@@ -669,9 +669,24 @@ async def read_settings(user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = D
 async def restore_program(user: dict = Depends(LEAD), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Kembalikan pengaturan ke program resmi (spec)."""
     before = await get_settings(db)
-    await db.settings.update_one({"_id": "main"}, {"$set": SPEC_PROGRAM}, upsert=True)
+    official = (before.get("officialProgram") or {}).get("values")  # program resmi yang ditetapkan Manager, bila ada
+    await db.settings.update_one({"_id": "main"}, {"$set": official or SPEC_PROGRAM}, upsert=True)
     after = await get_settings(db)
     await audit(db, user, "settings.restore_program", None, {"changes": _settings_diff(before, after)})
+    after.pop("_id", None)
+    after["_program"] = program_status(after)
+    return after
+
+
+@router.post("/settings/set-official")
+async def set_official_program(user: dict = Depends(MGR), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Manager menetapkan pengaturan program yang sedang aktif sebagai program resmi (acuan peringatan & tombol Kembalikan)."""
+    cur = await get_settings(db)
+    values = {k: cur[k] for k in SPEC_PROGRAM}
+    snap = {"values": values, "at": iso(now_utc()), "by": user["name"]}
+    await db.settings.update_one({"_id": "main"}, {"$set": {"officialProgram": snap}}, upsert=True)
+    after = await get_settings(db)
+    await audit(db, user, "settings.set_official", None, {"program": program_status(after)["text"]})
     after.pop("_id", None)
     after["_program"] = program_status(after)
     return after
@@ -742,6 +757,7 @@ def _tiers_update(body: dict, current: dict) -> dict:
 
 def _settings_diff(before: dict, after: dict) -> list[dict]:
     before, after = {**before, "rewardTiers": _tiers_text(before.get("rewardTiers"))}, {**after, "rewardTiers": _tiers_text(after.get("rewardTiers"))}
+    before.pop("officialProgram", None); after.pop("officialProgram", None)
     b, a = _flatten(before), _flatten(after)
     return [{"key": k, "label": SETTING_LABELS.get(k, k), "from": b.get(k), "to": a.get(k)} for k in a if b.get(k) != a.get(k)]
 

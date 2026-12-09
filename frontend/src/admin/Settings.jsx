@@ -17,6 +17,7 @@ const ACTION_TEXT = {
   'staff.add': (a) => `menambah nomor crew ${a.detail.phone}${a.detail.name ? ` (${a.detail.name})` : ''}`, 'staff.remove': (a) => `menghapus nomor crew ${a.detail.phone}`,
   'user.create': (a) => `membuat akun ${a.detail.name} (${a.detail.role})`, 'user.update': (a) => `mengubah akun ${a.targetName} (${a.detail.role})${a.detail.pinReset ? ', PIN direset' : ''}`,
   'user.reset_pin': (a) => `mereset PIN ${a.detail.name}`, 'user.change_own_pin': () => 'mengganti PIN sendiri', 'user.toggle_active': (a) => `mengaktifkan/menonaktifkan akun ${a.targetName}`,
+  'settings.set_official': (a) => 'menetapkan program resmi baru' + (a.detail?.program ? `: ${a.detail.program}` : ''),
   'settings.restore_program': (a) => 'mengembalikan pengaturan ke program resmi' + (a.detail?.changes?.length ? ': ' + a.detail.changes.map((c) => `${c.label} ${fmtVal(c.from)} → ${fmtVal(c.to)}`).join(', ') : ''),
   'data.wipe_test': (a) => `menghapus data uji: ${a.detail.members} member, ${a.detail.stamps} stamp, ${a.detail.vouchers} voucher`,
   'seed': () => 'mengisi outlet contoh', 'member.self_delete': () => 'menghapus akunnya sendiri dari halaman customer',
@@ -93,8 +94,16 @@ export default function Settings({ ctx }) {
     try { const r = await adminApi('/api/admin/wipe-test-data', { method: 'POST', body: { confirm: wipe } }); setWipe(''); ctx.notify(`Data uji dihapus: ${r.removed.members} member, ${r.removed.stamps} stamp, ${r.removed.vouchers} voucher`); load() } catch (e) { ctx.notify(e.message) }
   }
 
+  async function setOfficial() {
+    if (dirty) { ctx.notify('Simpan dulu perubahan pengaturan, baru tetapkan sebagai program resmi.'); return }
+    if (!confirm('Jadikan pengaturan program yang sekarang aktif sebagai PROGRAM RESMI?\n\nPeringatan “Berbeda dari program resmi” akan hilang, dan tombol “Kembalikan ke program resmi” selanjutnya mengembalikan ke pengaturan ini.')) return
+    try { fromServer(await adminApi('/api/admin/settings/set-official', { method: 'POST' })); ctx.notify('Program resmi diperbarui'); load() } catch (e) { ctx.notify(e.message) }
+  }
   async function restoreProgram() {
-    if (!confirm('Kembalikan semua pengaturan program ke nilai resmi (5 stamp = Cimol Bojot kecil Rp6.000, Balik Lagi Rp3.000 min. Rp15.000 mulai 3 hari setelah daftar selama 7 hari, reward ditukar besok harinya, kuota 10, jeda 20 menit, maks 2 stamp/hari)?')) return
+    const msg = s._program?.custom
+      ? `Kembalikan pengaturan program ke program resmi yang ditetapkan ${s._program.setBy || 'Manager'}? Perubahan tangga hadiah dan aturan sesudahnya akan hilang.`
+      : 'Kembalikan semua pengaturan program ke nilai resmi bawaan (5 stamp = Cimol Bojot kecil Rp6.000, Balik Lagi Rp3.000 min. Rp15.000 mulai 3 hari setelah daftar selama 7 hari, reward ditukar besok harinya, kuota 10, jeda 20 menit, maks 2 stamp/hari)? Tangga hadiah yang Anda buat akan terhapus.'
+    if (!confirm(msg)) return
     try { fromServer(await adminApi('/api/admin/settings/restore-program', { method: 'POST' })); ctx.notify('Pengaturan dikembalikan ke program resmi'); load() } catch (e) { ctx.notify(e.message) }
   }
 
@@ -125,10 +134,12 @@ export default function Settings({ ctx }) {
       {s._program && (
         <div className={`rounded-xl px-4 py-3 text-sm ${s._program.ok ? 'bg-white border border-line' : 'bg-tint border border-brand'}`}>
           <span className="font-bold">Program aktif: </span>{s._program.text}
+          {s._program.ok && s._program.custom && <div className="mt-1 text-xs text-charcoal/70">Program resmi, ditetapkan {s._program.setBy || 'Manager'}{s._program.setAt ? ` pada ${fmtTanggal(s._program.setAt)}` : ''}.</div>}
           {!s._program.ok && (
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <span className="text-deep font-bold">⚠ Berbeda dari program resmi: {s._program.deviations.map((d) => `${d.label}: ${JSON.stringify(d.actual)} → seharusnya ${JSON.stringify(d.expected)}`).join(' · ')}</span>
-              {!ro && <button type="button" className="btn-primary min-h-[40px]" onClick={restoreProgram}>Kembalikan ke program resmi</button>}
+              {ctx.manager && <button type="button" className="btn-primary min-h-[40px]" onClick={setOfficial}>Jadikan ini program resmi</button>}
+              {!ro && <button type="button" className="btn-ghost min-h-[40px] bg-white" onClick={restoreProgram}>Kembalikan ke program resmi</button>}
             </div>
           )}
         </div>

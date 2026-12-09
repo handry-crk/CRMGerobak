@@ -107,3 +107,24 @@ async def test_cara_lama_stamps_per_reward_tetap_jalan(client, admin):
     await setup(client, admin)
     s = (await client.put("/api/admin/settings", headers=admin, json={"stampsPerReward": 3, "rewardTitle": "Cimol Bojot kecil gratis"})).json()
     assert [t["stamps"] for t in s["rewardTiers"]] == [3] and s["stampsPerReward"] == 3  # tingkat 3 lama tertimpa hadiah utama
+
+
+async def test_manager_menetapkan_program_resmi_baru(client, admin):
+    await client.post("/api/admin/seed", headers=admin)
+    mine = {"rewardTiers": [{"stamps": 5, "title": "Free Cimol Bojot Besar", "valueRp": 10000}, {"stamps": 10, "title": "2 Free Cimol Bojot Besar", "valueRp": 20000}],
+            "rewardRedeemAfterDays": 0, "maxStampsPerDay": 1, "maxRedemptionsPerOutletPerDay": 1, "welcomeVoucher": {"enabled": False}}
+    s = (await client.put("/api/admin/settings", headers=admin, json=mine)).json()
+    assert not s["_program"]["ok"] and not s["_program"]["custom"]
+    # hanya Manager
+    await client.post("/api/admin/users", headers=admin, json={"name": "Lead", "role": "CRM Lead", "pin": "5731"})
+    hl = {"Authorization": "Bearer " + (await client.post("/api/admin/login", json={"name": "Lead", "pin": "5731"})).json()["token"]}
+    assert (await client.post("/api/admin/settings/set-official", headers=hl)).status_code == 403
+    s = (await client.post("/api/admin/settings/set-official", headers=admin)).json()
+    assert s["_program"]["ok"] and s["_program"]["custom"] and s["_program"]["setBy"]
+    assert (await client.get("/api/admin/summary", headers=admin)).json()["program"]["ok"]
+    # menyimpang dari program resmi baru → peringatan, lalu "Kembalikan" memulihkan tangga yang ditetapkan
+    s = (await client.put("/api/admin/settings", headers=admin, json={"rewardTiers": [{"stamps": 4, "title": "Lain"}], "maxStampsPerDay": 3})).json()
+    labels = {d["key"] for d in s["_program"]["deviations"]}
+    assert not s["_program"]["ok"] and {"rewardTiers", "maxStampsPerDay", "stampsPerReward"} <= labels
+    s = (await client.post("/api/admin/settings/restore-program", headers=admin)).json()
+    assert s["_program"]["ok"] and [t["stamps"] for t in s["rewardTiers"]] == [5, 10] and s["maxStampsPerDay"] == 1 and s["welcomeVoucher"]["enabled"] is False

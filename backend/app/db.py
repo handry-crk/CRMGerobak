@@ -285,6 +285,19 @@ def program_status(settings: dict) -> dict:
     def chk(key, expected, actual):
         if actual != expected:
             deviations.append({"key": key, "label": SETTING_LABELS.get(key, key), "expected": expected, "actual": actual})
+    official = settings.get("officialProgram")
+    if official:
+        # Program resmi yang ditetapkan Manager dari dashboard: dibandingkan apa adanya
+        tt = lambda ts: " · ".join(f"{t['stamps']} stamp = {t['title']}" + (f" (pilih: {', '.join(t.get('options') or [])})" if t.get("options") else "") for t in ts or [])
+        for k, v in official.get("values", {}).items():
+            if k == "welcomeVoucher":
+                for wk, wvv in v.items():
+                    chk(f"welcomeVoucher.{wk}", wvv, wv.get(wk))
+            elif k == "rewardTiers":
+                chk("rewardTiers", tt(v), tt(tiers))
+            else:
+                chk(k, v, settings.get(k))
+        return {"text": text, "deviations": deviations, "ok": not deviations, "custom": True, "setAt": official.get("at"), "setBy": official.get("by")}
     for k, v in SPEC_PROGRAM.items():
         if k == "rewardTiers":
             continue  # tingkat tambahan boleh; yang dicek hanya hadiah utama (stamp terakhir)
@@ -299,4 +312,4 @@ def program_status(settings: dict) -> dict:
                 deviations.append({"key": k, "label": SETTING_LABELS[k], "expected": v, "actual": settings.get(k)})
         else:
             chk(k, v, settings.get(k))
-    return {"text": text, "deviations": deviations, "ok": not deviations}
+    return {"text": text, "deviations": deviations, "ok": not deviations, "custom": False}
