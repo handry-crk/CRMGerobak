@@ -2,6 +2,10 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 17, "date": "2026-12-09", "title": "Jabatan di akun admin", "items": [
+        "Akun admin punya kolom Jabatan (mis. Marketing Manager, CRM Supervisor) yang tampil di kanan atas dashboard.",
+        "Jabatan hanya label. Hak akses tetap ditentukan kolom Role akses.",
+    ]},
     {"id": 16, "date": "2026-12-09", "title": "Login sekarang memakai email", "items": [
         "Halaman login meminta email + PIN. Email wajib diisi dan unik untuk tiap akun admin (Pengaturan → Admin).",
         "Akun yang emailnya masih 'Belum diisi' sementara tetap bisa masuk dengan nama akun. Manager: lengkapi emailnya lewat Edit.",

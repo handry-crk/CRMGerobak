@@ -128,3 +128,17 @@ async def test_email_akun_admin_wajib_valid_dan_unik(client, admin, monkeypatch)
     # mengedit akun sendiri dengan email yang sama tidak dianggap duplikat
     uid = ok.json()["id"]
     assert (await client.put(f"/api/admin/users/{uid}", headers=admin, json={"name": "Rina", "role": "CRM Lead", "email": "rina@contoh.test"})).status_code == 200
+
+
+async def test_admin_profiles_melengkapi_email_dan_jabatan_tanpa_menimpa(client, admin, monkeypatch):
+    from app import db as dbmod
+    from app.config import config
+    await client.post("/api/admin/users", headers=admin, json={"name": "Faisal", "role": "CRM Lead", "pin": "5731"})
+    await client.post("/api/admin/users", headers=admin, json={"name": "Sudah", "role": "CRM Lead", "pin": "8264", "email": "lama@contoh.test", "title": "Staf"})
+    monkeypatch.setattr(config, "admin_profiles", "faisal|Faisal@Contoh.Test|CRM Supervisor; Sudah|baru@contoh.test|Kepala; Tidak Ada|x@contoh.test|Y")
+    await dbmod.bootstrap(dbmod.get_db())
+    users = {u["name"]: u for u in (await client.get("/api/admin/users", headers=admin)).json()}
+    assert users["Faisal"]["email"] == "faisal@contoh.test" and users["Faisal"]["title"] == "CRM Supervisor" and users["Faisal"]["role"] == "CRM Lead"
+    assert users["Sudah"]["email"] == "lama@contoh.test" and users["Sudah"]["title"] == "Staf"   # yang sudah terisi tidak ditimpa
+    ok = await client.post("/api/admin/login", json={"name": "faisal@contoh.test", "pin": "5731"})
+    assert ok.status_code == 200 and ok.json()["user"]["title"] == "CRM Supervisor"

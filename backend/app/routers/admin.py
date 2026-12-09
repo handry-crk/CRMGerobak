@@ -782,6 +782,7 @@ class AdminUserIn(BaseModel):
     areas: list[str] = []
     pin: str | None = None
     email: str | None = None
+    title: str | None = Field(default=None, max_length=60)  # jabatan, mis. Marketing Manager (hanya label; akses ditentukan role)
 
 
 async def _clean_email(db: AsyncIOMotorDatabase, email: str | None, exclude_id: str | None = None) -> str | None:
@@ -818,7 +819,7 @@ async def create_user(body: AdminUserIn, user: dict = Depends(MGR), db: AsyncIOM
     if body.role == "Area" and not body.areas:
         raise HTTPException(422, {"code": "area_required", "message": "Role Area wajib memilih minimal satu area."})
     email = await _clean_email(db, body.email)
-    doc = {"_id": new_id("adm"), "name": body.name, "role": body.role, "areas": body.areas, "email": email,
+    doc = {"_id": new_id("adm"), "name": body.name, "role": body.role, "areas": body.areas, "email": email, "title": (body.title or "").strip() or None,
            "pinHash": new_pin_hash(body.pin), "active": True, "failedAttempts": 0, "lockedUntil": None, "createdAt": iso(now_utc())}
     await db.admin_users.insert_one(doc)
     await audit(db, user, "user.create", doc["_id"], {"name": body.name, "role": body.role})
@@ -829,7 +830,7 @@ async def create_user(body: AdminUserIn, user: dict = Depends(MGR), db: AsyncIOM
 async def update_user(user_id: str, body: AdminUserIn, user: dict = Depends(MGR), db: AsyncIOMotorDatabase = Depends(get_db)):
     if body.role not in ADMIN_ROLES:
         raise HTTPException(422, {"code": "bad_role", "message": "Role tidak dikenal."})
-    upd = {"name": body.name, "role": body.role, "areas": body.areas, "email": await _clean_email(db, body.email, user_id)}
+    upd = {"name": body.name, "role": body.role, "areas": body.areas, "email": await _clean_email(db, body.email, user_id), "title": (body.title or "").strip() or None}
     if body.pin:
         upd["pinHash"] = new_pin_hash(body.pin)
         upd["failedAttempts"] = 0

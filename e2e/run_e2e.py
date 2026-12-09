@@ -95,7 +95,7 @@ async def main(base: str, chrome: str, shots: str):
             for name, role, pin, area in [("Lead CRM", "CRM Lead", "2222", None), ("Area Bdg", "Area", "3333", "Bandung"), ("Area Dua", "Area", "4444", "Bandung")]:
                 await ad.click('button:has-text("+ Admin")')
                 await ad.fill('form label:has-text("Nama") >> nth=-1 >> input', name) if False else await ad.locator('label:has-text("Nama") input').last.fill(name)
-                await ad.select_option('label:has-text("Role") select', role)
+                await ad.select_option('label:has-text("Role akses") select', role)
                 if area:
                     await ad.click(f'form button:has-text("{area}")')
                 await ad.fill('label:has-text("PIN awal") input', pin)

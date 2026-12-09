@@ -106,7 +106,7 @@ export default function Admin() {
           {/* Laptop: tombol aksi sejajar judul supaya header cukup dua baris */}
           {!narrow && <div className="flex-1 flex items-center justify-end gap-2 text-xs font-bold">{actions}</div>}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="truncate">{user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
+            <div className="text-right text-xs min-w-0"><div className="font-bold truncate">{user.name}</div><div className="truncate">{user.title || user.role}{user.areas?.length ? ` · ${user.areas.join(', ')}` : ''}</div></div>
             <button className="hbtn text-xs font-bold !bg-transparent border border-white/60 shrink-0" onClick={() => { adminApi('/api/admin/logout', { method: 'POST' }).catch(() => {}); setAdmin(null); setUser(null) }}>Keluar</button>
           </div>
         </div>

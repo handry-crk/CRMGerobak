@@ -174,6 +174,36 @@ async def get_settings(db: AsyncIOMotorDatabase) -> dict:
     return merged
 
 
+async def _apply_admin_profiles(db: AsyncIOMotorDatabase) -> None:
+    """Lengkapi email & jabatan akun admin dari ADMIN_PROFILES (tanpa menimpa yang sudah terisi, tanpa mengubah role/PIN)."""
+    import logging
+    import re
+    log = logging.getLogger("db")
+    for part in (config.admin_profiles or "").split(";"):
+        bits = [b.strip() for b in part.split("|")]
+        if len(bits) < 2 or not bits[0] or not bits[1]:
+            continue
+        name, email, title = bits[0], bits[1].lower(), (bits[2] if len(bits) > 2 else "")
+        u = await db.admin_users.find_one({"name": {"$regex": f"^{re.escape(name)}$", "$options": "i"}})
+        if not u:
+            log.warning("ADMIN_PROFILES: akun bernama %r tidak ditemukan, dilewati", name)
+            continue
+        upd = {}
+        if not u.get("email"):
+            if await db.admin_users.find_one({"_id": {"$ne": u["_id"]}, "email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}):
+                log.warning("ADMIN_PROFILES: email untuk %r sudah dipakai akun lain, dilewati", name)
+            else:
+                upd["email"] = email
+        if title and not u.get("title"):
+            upd["title"] = title[:60]
+        if upd:
+            await db.admin_users.update_one({"_id": u["_id"]}, {"$set": upd})
+            log.warning("ADMIN_PROFILES: akun %r dilengkapi (%s), role=%s aktif=%s", u["name"], ", ".join(upd), u.get("role"), u.get("active", True))
+    missing = [u["name"] async for u in db.admin_users.find({"active": {"$ne": False}, "$or": [{"email": None}, {"email": ""}, {"email": {"$exists": False}}]}, {"name": 1})]
+    if missing:
+        log.warning("Akun admin aktif tanpa email (masih login dengan nama): %s", ", ".join(missing))
+
+
 async def bootstrap(db: AsyncIOMotorDatabase) -> None:
     """Index, settings default, dan admin pertama bila belum ada."""
     await ensure_indexes(db)
@@ -189,6 +219,7 @@ async def bootstrap(db: AsyncIOMotorDatabase) -> None:
         logging.getLogger("db").warning(
             "RESET_ADMIN_PIN=true: PIN akun 'Admin' di-set ulang ke DEFAULT_ADMIN_PIN (%s). "
             "Segera hapus variabel RESET_ADMIN_PIN setelah berhasil login.", "ditemukan" if res.matched_count else "akun belum ada, dibuat baru")
+    await _apply_admin_profiles(db)
     # Akun bawaan selalu Manager (migrasi dari versi awal yang memakai CRM Lead)
     await db.admin_users.update_one({"_id": "adm_default", "role": {"$ne": "Manager"}}, {"$set": {"role": "Manager"}})
     # Role Viewer sudah dihapus: akun lama dinonaktifkan (hak aksesnya tidak dinaikkan diam-diam) dan sesinya dicabut
