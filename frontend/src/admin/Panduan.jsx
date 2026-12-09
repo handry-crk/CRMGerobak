@@ -80,6 +80,7 @@ const SECTIONS = [
         <tr><td className="py-1 pr-3 font-bold whitespace-nowrap">Area</td><td>Melihat gerobak di areanya dan mengisi transaksi harian. Nomor disamarkan, tanpa ekspor.</td></tr>
       </tbody></table></div>],
     ['Notifikasi pembaruan sistem', 'update versi baru lonceng changelog', () => <>Setiap ada perubahan pada sistem, muncul pita hitam di atas dashboard dan angka di tombol <b>🔔 Pembaruan</b>. Buka untuk membaca apa yang berubah; setelah ditutup, tandanya hilang untuk akun Anda. Ringkasannya juga dikirim ke email admin bila email sudah diatur.</>],
+    ['Login memakai email', 'login masuk email nama akun', () => <>Admin masuk dengan <b>email</b> yang didaftarkan Manager di Pengaturan → Admin, ditambah PIN. Tiap akun wajib punya email sendiri dan satu email hanya untuk satu akun. Akun lama yang kolom emailnya masih “Belum diisi” sementara tetap bisa masuk dengan nama akun; isi emailnya lewat Edit.</>],
     ['Lupa PIN atau akun terkunci', 'pin lupa terkunci reset', () => <>5 kali PIN salah mengunci akun 15 menit. Manager bisa menekan <b>Reset PIN</b> di Pengaturan → Admin; PIN sementara tampil sekali dan pemilik akun diminta menggantinya.</>],
   ]],
 ]

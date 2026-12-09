@@ -29,12 +29,12 @@ function Login({ onLogin }) {
     <main className="min-h-screen grid place-items-center p-4">
       <form onSubmit={submit} className="card w-full max-w-sm">
         <div className="bg-brand text-white rounded-xl p-4 -m-4 mb-4"><div className="text-xs font-bold uppercase opacity-80">Cimol Bojot AA</div><div className="text-xl font-extrabold">Stamp Bojot · Admin</div></div>
-        <label className="block text-sm font-bold" htmlFor="adminName">Nama akun atau email</label>
-        <input id="adminName" name="adminName" className="input mt-1" autoComplete="username" autoCapitalize="none" placeholder="Nama akun seperti di Pengaturan → Admin" value={name} onChange={(e) => setName(e.target.value)} required />
+        <label className="block text-sm font-bold" htmlFor="adminName">Email</label>
+        <input id="adminName" name="adminName" className="input mt-1" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@perusahaan.com" value={name} onChange={(e) => setName(e.target.value)} required />
         <label className="block text-sm font-bold mt-3">PIN</label>
         <input className="input mt-1" type="password" inputMode="numeric" autoComplete="current-password" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value)} required />
         {err && <div className="text-sm text-brand font-bold mt-2">{err}</div>}
-        {err && /Nama atau PIN/.test(err) && <div className="text-xs text-charcoal/70 mt-1">Nama akun tidak dikenali. Pakai nama persis seperti yang dibuat Manager, atau email yang terdaftar di akun itu.</div>}
+        {err && /Email atau PIN/.test(err) && <div className="text-xs text-charcoal/70 mt-1">Email tidak dikenali. Pakai email yang didaftarkan Manager di akunmu. Akun lama yang belum punya email masih bisa memakai nama akun.</div>}
         <button className="btn-primary w-full mt-4" disabled={busy}>Masuk</button>
       </form>
     </main>

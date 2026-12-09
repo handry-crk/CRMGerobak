@@ -99,6 +99,7 @@ async def main(base: str, chrome: str, shots: str):
                 if area:
                     await ad.click(f'form button:has-text("{area}")')
                 await ad.fill('label:has-text("PIN awal") input', pin)
+                await ad.fill('[data-modal] label:has-text("Email") input', name.lower().replace(" ", ".") + "@contoh.test")
                 await ad.click('button:text-is("Simpan")')
                 await ad.wait_for_selector("text=User tersimpan")
                 await ad.wait_for_timeout(300)

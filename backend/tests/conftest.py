@@ -11,6 +11,7 @@ os.environ["ENABLE_SCHEDULER"] = "false"
 os.environ["METRICS_API_KEY"] = "test-key"
 os.environ["DEFAULT_ADMIN_PIN"] = "1234"
 os.environ["MIN_PIN_LENGTH"] = "4"
+os.environ["REQUIRE_ADMIN_EMAIL"] = "false"  # tes lama membuat akun tanpa email; aturannya diuji tersendiri
 
 from app import db as dbmod  # noqa: E402
 from app.main import app  # noqa: E402

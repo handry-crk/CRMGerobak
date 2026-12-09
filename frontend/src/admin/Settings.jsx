@@ -218,7 +218,7 @@ export default function Settings({ ctx }) {
 
       <div className="card space-y-3">
         <div className="font-extrabold">Admin</div>
-        <Table cols={[{ key: 'name', label: 'Nama' }, { key: 'role', label: 'Role', render: (x) => (x.role === 'Viewer' ? 'Viewer (dihapus, pilih role baru)' : x.role) }, { key: 'areas', label: 'Area', render: (x) => x.areas?.join(', ') || '–' }, { key: 'email', label: 'Email' }, { key: 'active', label: 'Status', render: (x) => (x.active ? 'Aktif' : 'Nonaktif') },
+        <Table cols={[{ key: 'name', label: 'Nama' }, { key: 'role', label: 'Role', render: (x) => (x.role === 'Viewer' ? 'Viewer (dihapus, pilih role baru)' : x.role) }, { key: 'areas', label: 'Area', render: (x) => x.areas?.join(', ') || '–' }, { key: 'email', label: 'Email (login)', render: (x) => x.email || <span className="font-bold text-brand">Belum diisi</span> }, { key: 'active', label: 'Status', render: (x) => (x.active ? 'Aktif' : 'Nonaktif') },
           { key: 'act', label: '', render: (x) => ctx.manager && <span className="flex gap-2 flex-wrap"><button className="underline text-deep" onClick={() => setU({ ...x, pin: '', role: ctx.meta.roles.includes(x.role) ? x.role : 'Area' })}>Edit</button>
             <button className="underline text-deep" onClick={() => resetPin(x)}>Reset PIN</button>
             {x.id !== ctx.user.id && <button className="underline text-brand" onClick={async () => { await adminApi(`/api/admin/users/${x.id}/toggle-active`, { method: 'POST' }); load() }}>{x.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}</span> }]} rows={users} />
@@ -272,7 +272,7 @@ export default function Settings({ ctx }) {
             <Field label="Role"><select className="input" value={u.role} onChange={(e) => setU({ ...u, role: e.target.value })}>{ctx.meta.roles.map((r) => <option key={r}>{r}</option>)}</select></Field>
             {u.role === 'Area' && u.areas.length === 0 && <div className="text-xs text-brand font-bold">Role Area wajib memilih minimal satu area.</div>}
             {u.role === 'Area' && <Field label="Area"><div className="flex flex-wrap gap-2">{ctx.meta.areas.map((a) => <button type="button" key={a} className={`chip ${u.areas.includes(a) ? 'chip-on' : ''}`} onClick={() => setU({ ...u, areas: u.areas.includes(a) ? u.areas.filter((x) => x !== a) : [...u.areas, a] })}>{a}</button>)}</div></Field>}
-            <Field label="Email (untuk digest)"><input className="input" value={u.email || ''} onChange={(e) => setU({ ...u, email: e.target.value })} /></Field>
+            <Field label="Email" hint="Dipakai untuk login dan menerima rekap."><input className="input" type="email" required autoCapitalize="none" value={u.email || ''} onChange={(e) => setU({ ...u, email: e.target.value })} placeholder="nama@perusahaan.com" /></Field>
             {!u.id && <Field label="PIN awal (6–8 angka)"><input className="input" inputMode="numeric" maxLength={8} required value={u.pin} onChange={(e) => setU({ ...u, pin: e.target.value })} /></Field>}
             {u.id && <p className="text-xs text-charcoal/70">Ganti PIN lewat tombol <b>Reset PIN</b> di daftar admin.</p>}
             <div className="grid grid-cols-2 gap-2"><button type="button" className="btn-ghost" onClick={() => setU(null)}>Batal</button><button className="btn-primary" disabled={u.role === 'Area' && u.areas.length === 0}>Simpan</button></div>

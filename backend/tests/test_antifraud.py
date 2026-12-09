@@ -105,7 +105,26 @@ async def test_login_admin_dengan_email_terdaftar(client, admin):
     assert (await client.post("/api/admin/login", json={"name": "faisal ilham", "pin": "5731"})).status_code == 200
     # email yang tidak terdaftar: pesan umum, tidak membocorkan akun mana yang ada
     r = await client.post("/api/admin/login", json={"name": "orang@lain.test", "pin": "5731"})
-    assert r.status_code == 401 and r.json()["detail"]["message"] == "Nama atau PIN salah."
-    # email dipakai dua akun → tidak bisa dipakai login (ambigu)
-    await client.post("/api/admin/users", headers=admin, json={"name": "Faisal Dua", "role": "Area", "areas": ["Bandung"], "pin": "8264", "email": "faisal@contoh.test"})
-    assert (await client.post("/api/admin/login", json={"name": "faisal@contoh.test", "pin": "5731"})).status_code == 401
+    assert r.status_code == 401 and r.json()["detail"]["message"] == "Email atau PIN salah."
+    # satu email hanya untuk satu akun
+    dup = await client.post("/api/admin/users", headers=admin, json={"name": "Faisal Dua", "role": "Area", "areas": ["Bandung"], "pin": "8264", "email": "faisal@contoh.test"})
+    assert dup.status_code == 409
+
+
+async def test_email_akun_admin_wajib_valid_dan_unik(client, admin, monkeypatch):
+    from app.config import config
+    monkeypatch.setattr(config, "require_admin_email", True)
+    mk = lambda **kw: client.post("/api/admin/users", headers=admin, json={"name": "Rina", "role": "CRM Lead", "pin": "5731", **kw})
+    r = await mk()
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "email_required"
+    assert (await mk(email="bukan-email")).status_code == 422
+    ok = await mk(email="  Rina@Contoh.Test ")
+    assert ok.status_code == 200
+    users = (await client.get("/api/admin/users", headers=admin)).json()
+    assert next(u for u in users if u["name"] == "Rina")["email"] == "rina@contoh.test"
+    dup = await client.post("/api/admin/users", headers=admin, json={"name": "Rina Dua", "role": "CRM Lead", "pin": "8264", "email": "RINA@contoh.test"})
+    assert dup.status_code == 409 and dup.json()["detail"]["code"] == "dup_email"
+    assert (await client.post("/api/admin/login", json={"name": "rina@contoh.test", "pin": "5731"})).status_code == 200
+    # mengedit akun sendiri dengan email yang sama tidak dianggap duplikat
+    uid = ok.json()["id"]
+    assert (await client.put(f"/api/admin/users/{uid}", headers=admin, json={"name": "Rina", "role": "CRM Lead", "email": "rina@contoh.test"})).status_code == 200
