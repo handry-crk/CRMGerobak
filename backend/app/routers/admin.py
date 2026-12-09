@@ -11,7 +11,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
 from ..config import config
-from ..db import (ADMIN_ROLES, AREAS, DEFAULT_SETTINGS, RATING_GROUPS, RATING_SCALE, SETTING_LABELS, SPEC_PROGRAM, get_db,
+from ..db import (ADMIN_ROLES, AREAS, DEFAULT_SETTINGS, RATING_GROUPS, RATING_SCALE, SETTING_LABELS, get_db,
                   get_settings, program_status, rating_group)
 from ..security import (
     client_ip, enforce_rate, day_range, parse_day, admin_login, admin_public, area_filter, can_see_full_phone, current_admin, new_pin_hash, require_roles,
@@ -663,33 +663,6 @@ async def read_settings(user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = D
     s.pop("_id", None)
     s["_program"] = program_status(s)
     return s
-
-
-@router.post("/settings/restore-program")
-async def restore_program(user: dict = Depends(LEAD), db: AsyncIOMotorDatabase = Depends(get_db)):
-    """Kembalikan pengaturan ke program resmi (spec)."""
-    before = await get_settings(db)
-    official = (before.get("officialProgram") or {}).get("values")  # program resmi yang ditetapkan Manager, bila ada
-    await db.settings.update_one({"_id": "main"}, {"$set": official or SPEC_PROGRAM}, upsert=True)
-    after = await get_settings(db)
-    await audit(db, user, "settings.restore_program", None, {"changes": _settings_diff(before, after)})
-    after.pop("_id", None)
-    after["_program"] = program_status(after)
-    return after
-
-
-@router.post("/settings/set-official")
-async def set_official_program(user: dict = Depends(MGR), db: AsyncIOMotorDatabase = Depends(get_db)):
-    """Manager menetapkan pengaturan program yang sedang aktif sebagai program resmi (acuan peringatan & tombol Kembalikan)."""
-    cur = await get_settings(db)
-    values = {k: cur[k] for k in SPEC_PROGRAM}
-    snap = {"values": values, "at": iso(now_utc()), "by": user["name"]}
-    await db.settings.update_one({"_id": "main"}, {"$set": {"officialProgram": snap}}, upsert=True)
-    after = await get_settings(db)
-    await audit(db, user, "settings.set_official", None, {"program": program_status(after)["text"]})
-    after.pop("_id", None)
-    after["_program"] = program_status(after)
-    return after
 
 
 def _flatten(d: dict, prefix: str = "") -> dict:

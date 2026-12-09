@@ -159,16 +159,14 @@ async def main(base: str, chrome: str, shots: str):
             await ad.wait_for_selector("text=Program aktif")
             await ad.fill('input[aria-label="Jumlah stamp tingkat 1"]', "2")
             await ad.click('button:has-text("Simpan pengaturan")')
-            await ad.wait_for_selector("text=Berbeda dari program resmi")
-            ad.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
-            await ad.click('button:has-text("Kembalikan ke program resmi")')
-            await ad.wait_for_selector("text=dikembalikan ke program resmi")
-            await ad.wait_for_timeout(500)
-            assert await ad.locator("text=Berbeda dari program resmi").count() == 0
-            await ad.wait_for_selector("text=Stamp per reward 2 → 5")
+            await ad.wait_for_selector("text=Pengaturan tersimpan")
+            await ad.wait_for_selector("text=2 stamp = Cimol Bojot kecil gratis")
+            assert await ad.locator("text=Berbeda dari program resmi").count() == 0 and await ad.locator('button:has-text("Kembalikan ke program resmi")').count() == 0
+            await ad.wait_for_selector("text=Stamp per reward 5 → 2")
+            await api.put("/api/admin/settings", headers=H, json={"stampsPerReward": 5})
             # kembalikan nilai uji agar skenario customer di bawah tidak tertahan jeda 20 menit / tukar H+1
             await api.put("/api/admin/settings", headers=H, json={"minMinutesBetweenStamps": 0, "rewardRedeemAfterDays": 0})
-        await step("Admin: banner program & peringatan penyimpangan, kembalikan ke program resmi, audit terbaca", t_program_banner())
+        await step("Admin: kalimat Program aktif mengikuti pengaturan, tanpa peringatan program resmi, audit terbaca", t_program_banner())
 
         async def t_staff():
             await ad.click('a:has-text("Anti-fraud")')
@@ -539,7 +537,7 @@ async def main(base: str, chrome: str, shots: str):
             await tp.wait_for_selector("text=Crew: Berikan Balado")
             await tp.screenshot(path=f"{shots}/t04_layar_tukar_pilihan.png")
             await tctx.close()
-            r = await api.post("/api/admin/settings/restore-program", headers=H)
+            r = await api.put("/api/admin/settings", headers=H, json={"rewardTiers": [{"stamps": 5, "title": "Cimol Bojot kecil gratis", "valueRp": 6000}]})
             assert len(r.json()["rewardTiers"]) == 1
         await step("Tangga hadiah: hadiah di stamp ke-2 dengan pilihan menu, pilihan tampil untuk crew", t_tiers())
 

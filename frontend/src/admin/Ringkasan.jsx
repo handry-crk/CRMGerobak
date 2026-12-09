@@ -33,9 +33,8 @@ export default function Ringkasan({ ctx }) {
   return (
     <div className="space-y-4">
       {prog && (
-        <div className={`rounded-xl px-4 py-3 text-sm ${prog.ok ? 'bg-white border border-line' : 'bg-tint border border-brand'}`}>
+        <div className="rounded-xl px-4 py-3 text-sm bg-white border border-line">
           <span className="font-bold">Program aktif: </span>{prog.text}
-          {!prog.ok && <div className="mt-1 text-deep font-bold">Berbeda dari program resmi: {prog.deviations.map((d) => `${d.label} ${JSON.stringify(d.actual)} (seharusnya ${JSON.stringify(d.expected)})`).join(' · ')} — perbaiki di Pengaturan sebelum stiker dicetak.</div>}
         </div>
       )}
       <RangePicker from={from} to={to} setFrom={setFrom} setTo={setTo} area={area} setArea={setArea} areas={ctx.user.role === 'Area' ? ctx.user.areas : ctx.meta.areas} />

@@ -9,7 +9,7 @@ const SECTIONS = [
   ['Sebelum pilot dimulai', [
     ['Daftar periksa pilot', 'checklist mulai go-live persiapan', (c) => <>
       <ol className="list-decimal pl-5 space-y-1">
-        <li>Pengaturan: bila ada peringatan “Berbeda dari program resmi”, tekan <b>Kembalikan ke program resmi</b>.<M>Manager/Lead</M></li>
+<li>Pengaturan: periksa kalimat <b>Program aktif</b> di bagian atas. Itu yang berlaku untuk customer; pastikan tangga hadiah dan aturannya sudah sesuai rencana pilot.<M>Manager/Lead</M></li>
         <li><Go to="/admin/outlet">Outlet &amp; QR</Go>: masukkan gerobak pilot (form atau Impor CSV), nonaktifkan outlet contoh.</li>
         <li>Isi <b>koordinat tiap gerobak</b> dengan benar. Paling mudah: buka form outlet di HP sambil berdiri di gerobak, tekan “Pakai lokasi saya sekarang”. Tanpa koordinat, scan dari jauh tidak bisa dicegah; koordinat salah membuat customer asli tertolak.</li>
         <li>Cetak stiker QR (A6 atau tent card) dari detail outlet, pasang di gerobak.</li>
@@ -44,7 +44,6 @@ const SECTIONS = [
     ['Rating', 'penilaian rasa pelayanan keluhan', () => <>Penilaian rasa (diisi setelah dimakan, di kunjungan berikutnya) dan pelayanan. Saring yang rendah untuk ditindaklanjuti. Data rating juga tersedia untuk Service Excellence Dashboard lewat <code>GET /api/public-metrics/ratings</code> (butuh kunci API).</>],
     ['Anti-fraud', 'crew rekonsiliasi kuota peringatan', () => <>Nomor crew, rekonsiliasi hadiah keluar vs voucher ditukar, dan daftar peringatan.</>],
     ['Tangga hadiah', 'tingkat hadiah stamp 3 5 pilihan menu reward', () => <>Di Pengaturan → Tangga hadiah, tiap baris adalah satu hadiah di jumlah stamp tertentu, misalnya stamp ke-3 “Topping gratis” dan stamp ke-5 “Cimol Bojot kecil gratis”. Tingkat terakhir menentukan panjang kartu. Kolom <b>Pilihan menu</b> (pisahkan dengan koma) membuat customer memilih satu saat menukar; pilihannya tampil di layar merah sebagai “Crew: Berikan …”. Perubahan berlaku untuk stamp berikutnya; voucher yang sudah terbit tidak berubah.</>],
-    ['Program resmi & peringatan “Berbeda dari program resmi”', 'program resmi peringatan berbeda kembalikan jadikan', () => <>Sistem membandingkan pengaturan yang aktif dengan <b>program resmi</b>. Bila Manager sengaja mengubah program (misalnya tangga hadiah baru), simpan dulu, lalu tekan <b>Jadikan ini program resmi</b> di Pengaturan: peringatan hilang dan pengaturan itu menjadi acuan baru. Sesudahnya, peringatan hanya muncul bila ada yang mengubah program dari acuan itu, dan <b>Kembalikan ke program resmi</b> mengembalikan ke acuan tersebut.</>],
     ['Pengaturan', 'program admin pin audit log job', () => <>Aturan program, anti-abuse, data pribadi, akun admin, ganti PIN, dan audit log (siapa mengubah apa). Mengubah aturan program langsung berlaku untuk semua customer.</>],
   ]],
   ['Kalau ada peringatan', [

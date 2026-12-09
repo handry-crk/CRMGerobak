@@ -2,9 +2,9 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
-    {"id": 18, "date": "2026-12-09", "title": "Manager bisa menetapkan program resmi", "items": [
-        "Tombol 'Jadikan ini program resmi' di Pengaturan: pengaturan program yang aktif menjadi acuan, peringatan 'Berbeda dari program resmi' hilang.",
-        "Sesudahnya peringatan hanya muncul bila program diubah dari acuan itu; 'Kembalikan ke program resmi' mengembalikan ke acuan tersebut.",
+    {"id": 18, "date": "2026-12-09", "title": "Peringatan 'program resmi' dihapus", "items": [
+        "Tidak ada lagi perbandingan dengan program resmi. Yang tersimpan di Pengaturan itulah programnya.",
+        "Kalimat 'Program aktif' di Ringkasan dan Pengaturan tetap ada sebagai ringkasan, tanpa peringatan dan tanpa tombol Kembalikan.",
     ]},
     {"id": 17, "date": "2026-12-09", "title": "Jabatan di akun admin", "items": [
         "Akun admin punya kolom Jabatan (mis. Marketing Manager, CRM Supervisor) yang tampil di kanan atas dashboard.",

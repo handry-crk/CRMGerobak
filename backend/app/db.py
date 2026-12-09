@@ -244,18 +244,6 @@ async def bootstrap(db: AsyncIOMotorDatabase) -> None:
 
 
 # Program resmi (spec). Dipakai untuk peringatan bila pengaturan produksi menyimpang (mis. nilai uji internal tertinggal).
-SPEC_PROGRAM = {
-    "stampsPerReward": 5,
-    "rewardTitle": "Cimol Bojot kecil gratis",
-    "rewardValueRp": 6000,
-    "welcomeVoucher": {"enabled": True, "title": "Potongan 3.000", "valueRp": 3000, "minSpendRp": 15000, "startAfterDays": 3, "validDays": 7},
-    "rewardRedeemAfterDays": 1,
-    "maxRedemptionsPerOutletPerDay": 10,
-    "minMinutesBetweenStamps": 20,
-    "maxStampsPerDay": 2,
-    "rewardTiers": [],
-}
-
 SETTING_LABELS = {
     "rewardTiers": "Tangga hadiah",
     "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
@@ -273,7 +261,7 @@ SETTING_LABELS = {
 
 
 def program_status(settings: dict) -> dict:
-    """Kalimat program + daftar penyimpangan dari program resmi."""
+    """Ringkasan satu kalimat dari program yang sedang aktif."""
     from .utils import format_rp
     wv = settings.get("welcomeVoucher", {})
     tiers = reward_tiers(settings)
@@ -281,35 +269,5 @@ def program_status(settings: dict) -> dict:
     text = (f"{ladder} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
             + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", mulai {wv.get('startAfterDays')} hari setelah daftar, berlaku {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
             + f" · kuota tukar {settings.get('maxRedemptionsPerOutletPerDay', 0) or '∞'}/gerobak/hari")
-    deviations = []
-    def chk(key, expected, actual):
-        if actual != expected:
-            deviations.append({"key": key, "label": SETTING_LABELS.get(key, key), "expected": expected, "actual": actual})
-    official = settings.get("officialProgram")
-    if official:
-        # Program resmi yang ditetapkan Manager dari dashboard: dibandingkan apa adanya
-        tt = lambda ts: " · ".join(f"{t['stamps']} stamp = {t['title']}" + (f" (pilih: {', '.join(t.get('options') or [])})" if t.get("options") else "") for t in ts or [])
-        for k, v in official.get("values", {}).items():
-            if k == "welcomeVoucher":
-                for wk, wvv in v.items():
-                    chk(f"welcomeVoucher.{wk}", wvv, wv.get(wk))
-            elif k == "rewardTiers":
-                chk("rewardTiers", tt(v), tt(tiers))
-            else:
-                chk(k, v, settings.get(k))
-        return {"text": text, "deviations": deviations, "ok": not deviations, "custom": True, "setAt": official.get("at"), "setBy": official.get("by")}
-    for k, v in SPEC_PROGRAM.items():
-        if k == "rewardTiers":
-            continue  # tingkat tambahan boleh; yang dicek hanya hadiah utama (stamp terakhir)
-        if k == "welcomeVoucher":
-            for wk, wvv in v.items():
-                chk(f"welcomeVoucher.{wk}", wvv, wv.get(wk))
-        elif k == "maxRedemptionsPerOutletPerDay":
-            if int(settings.get(k, 0) or 0) == 0 or int(settings.get(k, 0)) > 30:
-                deviations.append({"key": k, "label": SETTING_LABELS[k], "expected": "≤ 30", "actual": settings.get(k)})
-        elif k == "rewardTitle":
-            if "cimol bojot kecil" not in str(settings.get(k, "")).lower():
-                deviations.append({"key": k, "label": SETTING_LABELS[k], "expected": v, "actual": settings.get(k)})
-        else:
-            chk(k, v, settings.get(k))
-    return {"text": text, "deviations": deviations, "ok": not deviations, "custom": False}
+    # Tidak ada "program resmi": yang tersimpan di Pengaturan itulah programnya. Kolom lama dipertahankan agar klien lama tidak error.
+    return {"text": text, "deviations": [], "ok": True}

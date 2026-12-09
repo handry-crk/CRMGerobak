@@ -46,7 +46,6 @@ export default function Demo({ page }) {
             <button title="Halaman Stamp & voucher saya" onClick={() => go('saya')} className={`whitespace-nowrap rounded-full px-3 py-1.5 font-bold ${current === 'saya' ? 'bg-white text-charcoal' : 'bg-white/15'}`}>Halaman saya</button>
             <button title="Ulangi animasi skenario ini" onClick={() => go(current)} className="whitespace-nowrap rounded-full px-3 py-1.5 font-bold bg-brand">↻ Ulangi</button>
           </div>
-          {prog && !prog.ok && <div className="mt-1 text-[11px] text-yellow-300">⚠ Pengaturan saat ini berbeda dari program resmi — pratinjau menampilkan pengaturan yang sedang aktif.</div>}
         </div>
       </div>
       <div>
