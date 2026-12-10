@@ -165,7 +165,7 @@ async def job_backup(force: bool = False) -> dict:
     stamp = now_utc().astimezone(WIB).strftime("%Y%m%d-%H%M")
     path = os.path.join(folder, f"stamp-bojot-{stamp}.json")
     data = {}
-    for coll in ["outlets", "members", "stamps", "vouchers", "feedback", "settings", "admin_users", "outlet_transactions", "audit_log", "campaigns"]:
+    for coll in ["outlets", "members", "stamps", "vouchers", "feedback", "settings", "admin_users", "outlet_transactions", "audit_log", "campaigns", "direksi_notes"]:
         data[coll] = [d async for d in db[coll].find({})]
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, default=str)

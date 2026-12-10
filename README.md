@@ -97,3 +97,13 @@ cd .. && python e2e/run_e2e.py --chrome /usr/bin/google-chrome     # screenshot 
 ## Tampilan
 ![Alur customer](docs/customer-flow.png)
 ![Dashboard admin](docs/admin-ringkasan.jpg)
+
+## Report Direksi (menu standar crkgroup.app)
+
+Menu **Report Direksi** (`/admin/direksi`, hanya role Manager) menyajikan bahan meeting direksi per bulan dalam 6 slide: Ringkasan Periode, Stamp Harian & Member Kembali, Per Outlet, Reward & Kepuasan, Perlu Perhatian, Catatan & Keputusan Meeting. Bisa dicetak ke PDF (A4 landscape, satu slide per halaman).
+
+- Semua angka dari `analytics.summary()` dan `analytics.reconciliation()` yang dipakai Ringkasan dan Anti-fraud; tidak ada rumus baru.
+- Report tidak memuat nomor HP atau nama member, hanya jumlah.
+- Bulan berjalan tidak dibandingkan dalam persen dengan bulan sebelumnya untuk angka akumulatif.
+- Catatan meeting tersimpan per bulan di koleksi `direksi_notes` dan ikut backup harian.
+- API: `GET /api/admin/direksi/report?month=`, `PUT /api/admin/direksi/notes?month=`, `GET /api/public-metrics/direksi?month=` (header `X-API-Key` = `METRICS_API_KEY`; bentuk standar untuk report.crkgroup.app).

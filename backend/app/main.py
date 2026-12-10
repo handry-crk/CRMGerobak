@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import config
 from .db import DB_STATUS, bootstrap, connect_or_fallback
-from .routers import admin, metrics, public
+from .routers import direksi, admin, metrics, public
 from .services.jobs import build_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -92,6 +92,7 @@ async def unhandled_handler(request: Request, exc: Exception):
 
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(direksi.router)   # sebelum metrics: /api/public-metrics/direksi memakai pemeriksaan kunci sendiri
 app.include_router(metrics.router)
 
 

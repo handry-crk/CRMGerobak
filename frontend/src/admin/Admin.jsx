@@ -10,6 +10,7 @@ import Vouchers from './Vouchers.jsx'
 import Rating from './Rating.jsx'
 import Settings from './Settings.jsx'
 import AntiFraud from './AntiFraud.jsx'
+import Direksi from './Direksi.jsx'
 import { Toast, Icon, useNarrow } from './ui.jsx'
 
 function Login({ onLogin }) {
@@ -44,7 +45,7 @@ function Login({ onLogin }) {
 import Panduan from './Panduan.jsx'
 
 const NAV = [
-  ['', 'Ringkasan'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'], ['panduan', 'Panduan'],
+  ['', 'Ringkasan'], ['direksi', 'Report Direksi'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'], ['panduan', 'Panduan'],
 ]
 
 export default function Admin() {
@@ -113,7 +114,7 @@ export default function Admin() {
         {narrow && <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">{actions}</div>}
         <div className="relative max-w-6xl mx-auto">
           <nav ref={navRef} className="px-2 flex gap-1 overflow-x-auto no-scrollbar" aria-label="Menu dashboard">
-            {NAV.map(([p, label]) => (
+            {NAV.filter(([p]) => p !== 'direksi' || user.role === 'Manager').map(([p, label]) => (
               <NavLink key={p} to={p ? `/admin/${p}` : '/admin'} aria-current={isOn(p) ? 'page' : undefined} className={`whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isOn(p) ? 'bg-white text-brand' : 'text-white'}`}>{label}</NavLink>
             ))}
             <span className="shrink-0 w-6 md:hidden" aria-hidden />
@@ -131,6 +132,7 @@ export default function Admin() {
       <main className="max-w-6xl mx-auto p-4">
         <Routes>
           <Route index element={<Ringkasan ctx={ctx} />} />
+          {user.role === 'Manager' && <Route path="direksi" element={<Direksi ctx={ctx} />} />}
           <Route path="outlet" element={<Outlets ctx={ctx} />} />
           <Route path="member" element={<Members ctx={ctx} />} />
           <Route path="voucher" element={<Vouchers ctx={ctx} />} />

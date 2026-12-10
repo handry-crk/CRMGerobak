@@ -144,6 +144,7 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
     await db.job_log.create_index([("job", 1), ("day", 1)])
     await db.staff_numbers.create_index("phone", unique=True)
     await db.outlet_transactions.create_index([("outletId", 1), ("day", 1)], unique=True)
+    await db.direksi_notes.create_index("month", unique=True)
 
 
 def reward_tiers(settings: dict) -> list[dict]:
