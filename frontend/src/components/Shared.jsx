@@ -59,7 +59,7 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
           {!canRedeem && <div className="text-xs text-center mt-2 text-charcoal/70">{hint || 'Scan QR gerobak dulu ya, Kak.'}</div>}
         </div>
       )}
-      {scheduled && <div className="text-xs mt-2 text-deep font-bold">Mulai {fmtTanggal(v.validFrom, { year: undefined })} tinggal scan QR gerobak, vouchernya langsung bisa dipakai.</div>}
+      {scheduled && <div className="text-xs mt-2 text-deep font-bold">Bisa dipakai mulai {fmtTanggal(v.validFrom, { year: undefined })}. Tinggal scan QR di gerobak, lalu tekan Tukar.</div>}
       {v.status === 'used' && <div className="text-xs mt-2 text-charcoal/60">Sudah ditukar {v.usedOutletName ? `di ${v.usedOutletName}` : ''} · {fmtTanggal(v.usedAt)}</div>}
     </div>
   )
@@ -107,7 +107,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
       <div className="cust-overlay bg-black/50 items-end" onClick={onClose}>
         <div className="cust-sheet bg-white rounded-t-3xl p-5" style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
           <div className="font-extrabold text-lg">{voucher.title}</div>
-          <p className="mt-2 text-sm">{voucher.isDiscount ? 'Pakai sebelum bayar: ' : ''}Tunjukkan layar ini ke crew, lalu tekan <b>Tukar</b>. Voucher hangus setelah ditekan, ya.</p>
+          <p className="mt-2 text-sm">{voucher.isDiscount ? 'Pakai sebelum bayar. ' : ''}Tekan <b>Tukar</b> di depan crew, lalu tunjukkan layar merahnya. Setelah ditekan, voucher langsung terpakai.</p>
           {needChoice && (
             <div className="mt-4" role="radiogroup" aria-label="Pilih menu">
               <div className="text-sm font-bold">Mau yang mana, Kak?</div>
@@ -148,7 +148,7 @@ export function RedeemFlow({ voucher, qrToken, outletName, countdownSec = 180, o
         )}
       </div>
       <div className="p-5">
-        <button className={`btn w-full ${green ? 'bg-cream/20 text-cream' : 'bg-charcoal/10 text-charcoal'}`} onClick={onClose}>{green ? 'Selesai, hadiah sudah diterima' : 'Tutup'}</button>
+        <button className={`btn w-full ${green ? 'bg-cream/20 text-cream' : 'bg-charcoal/10 text-charcoal'}`} onClick={onClose}>{green ? (voucher.isDiscount ? 'Selesai, potongan sudah dipakai' : 'Selesai, hadiah sudah diterima') : 'Tutup'}</button>
       </div>
     </div>
     </div>
@@ -190,7 +190,7 @@ export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = 
         ? <p className="mt-3 text-xs text-charcoal/70">Nama dan nomor cuma dipakai buat mencocokkan akun Kakak. <a className="underline font-bold text-deep" href="/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a></p>
         : <p className="mt-3 text-xs text-charcoal/70">Nomor cuma dipakai buat stamp, voucher &amp; info promo. Nggak ada spam.{locationNote ? ' Izin lokasi cuma buat mastiin Kakak lagi di gerobak.' : ''} Dengan lanjut, Kakak setuju dengan <a className="underline font-bold text-deep" href="/privasi" target="_blank" rel="noopener">Kebijakan Privasi</a>.</p>}
       {/* Pilihan promo hanya saat daftar; member lama mengaturnya di halaman "Stamp & voucher saya" */}
-      {!returning && <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} /> Boleh kirim info promo via WA</label>}
+      {!returning && <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} /> Boleh kirim info promo via WhatsApp</label>}
     </form>
   )
 }

@@ -52,7 +52,7 @@ def client_ip(request: Request) -> str:
 
 def enforce_rate(key: str, limit: int, window_sec: int = 60) -> None:
     if not rate_limiter.hit(key, limit, window_sec):
-        raise HTTPException(429, {"code": "rate_limited", "message": "Coba lagi sebentar ya, Kak."})
+        raise HTTPException(429, {"code": "rate_limited", "message": "Lagi rame. Tunggu sebentar, lalu coba lagi ya, Kak."})
 
 
 # ---------- Admin ----------
@@ -103,14 +103,14 @@ async def current_admin(
     authorization: str | None = Header(default=None), db: AsyncIOMotorDatabase = Depends(get_db)
 ) -> dict:
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(401, {"code": "no_token", "message": "Silakan login dulu."})
+        raise HTTPException(401, {"code": "no_token", "message": "Silakan masuk dulu."})
     token = authorization.split(" ", 1)[1].strip()
     sess = await db.admin_sessions.find_one({"token": token})
     if not sess or parse_iso(sess["expiresAt"]) < now_utc():
-        raise HTTPException(401, {"code": "expired", "message": "Sesi habis, login lagi ya."})
+        raise HTTPException(401, {"code": "expired", "message": "Sesi habis, silakan masuk lagi."})
     user = await db.admin_users.find_one({"_id": sess["userId"], "active": True})
     if not user:
-        raise HTTPException(401, {"code": "inactive", "message": "Akun tidak aktif."})
+        raise HTTPException(401, {"code": "inactive", "message": "Akun ini dinonaktifkan. Minta Manager mengaktifkannya lagi."})
     return user
 
 
@@ -170,7 +170,7 @@ def parse_day(value: str | None, default: str) -> str:
     try:
         return datetime.strptime(value.strip(), "%Y-%m-%d").strftime("%Y-%m-%d")
     except ValueError:
-        raise HTTPException(422, {"code": "bad_date", "message": "Format tanggal harus YYYY-MM-DD."})
+        raise HTTPException(422, {"code": "bad_date", "message": "Tanggal belum lengkap. Isi dengan format hh/bb/tttt."})
 
 
 def day_range(from_: str | None, to: str | None, default_days: int) -> tuple[str, str]:

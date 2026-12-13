@@ -29,6 +29,8 @@ async function quickPosition() {
   return getPosition(ms)
 }
 const LOCATION_REASONS = ['jauh', 'need_location']
+// Judul halaman error mengikuti masalahnya; isi pesannya dari server
+const ERROR_TITLE = { qr_unknown: 'QR ini nggak dikenali', qr_replaced: 'QR ini sudah diganti', rate_limited: 'Lagi rame, tunggu sebentar ya', jauh: 'Lagi nggak di gerobak?', name_mismatch: 'Nama panggilannya beda', claim_locked: 'Terlalu banyak percobaan' }
 
 export default function Scan() {
   const { token } = useParams()
@@ -144,9 +146,7 @@ export default function Scan() {
       <main className="cust">
         <Header title="Stamp Bojot" />
         <div className="px-4 pt-6">
-          <div className="card border-brand"><div className="font-extrabold">Hmm, ada yang kurang pas.</div><p className="mt-1 text-sm">{state.message}</p>
-            {state.code === 'qr_unknown' && <p className="mt-2 text-sm text-charcoal/70">Coba scan ulang stiker QR di gerobak, atau minta crew tunjukkan stikernya.</p>}
-            {state.code === 'rate_limited' && <p className="mt-2 text-sm text-charcoal/70">Tunggu sebentar lalu tekan Coba lagi.</p>}</div>
+          <div className="card border-brand"><div className="font-extrabold">{ERROR_TITLE[state.code] || 'Stamp belum bisa diambil'}</div><p className="mt-1 text-sm">{state.message}</p></div>
           {state.code !== 'qr_replaced' && <button className="btn-ghost w-full mt-4" onClick={() => location.reload()}>Coba lagi</button>}
           <Link to={cpath('/saya')} className="tap-link block text-center text-sm mt-2">Lihat stamp &amp; voucher saya</Link>
         </div>
@@ -185,20 +185,20 @@ export default function Scan() {
         <h1 className="mt-5 text-2xl font-extrabold leading-tight">{res.headline}</h1>
         {LOCATION_REASONS.includes(res.reason) && (
           <div className="card border-brand mt-4 text-left">
-            <div className="text-sm">{res.reason === 'jauh' ? 'Lagi di gerobak tapi tetap ditolak? Coba cek lokasi sekali lagi.' : 'Lokasi cuma dipakai buat ngukur jarak ke gerobak, nggak disimpan.'}</div>
+            <div className="text-sm">{res.reason === 'jauh' ? 'Lagi di gerobak tapi tetap ditolak? Coba cek lokasi sekali lagi.' : 'Biar stamp masuk, kami perlu mastiin Kakak lagi di gerobak. Lokasi cuma dipakai buat ngukur jarak, nggak disimpan.'}</div>
             <button className="btn-primary w-full mt-3" disabled={loc.busy} onClick={retryWithLocation}>{loc.busy ? 'Ngecek lokasi…' : res.reason === 'jauh' ? 'Cek lokasi lagi' : 'Izinkan lokasi & ambil stamp'}</button>
             {loc.msg && <div className="mt-2 text-sm text-brand font-bold">{loc.msg}</div>}
           </div>
         )}
         {res.isNewMember && res.welcomeVoucher && (
-          <div className="mt-4 text-left"><VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di bawah dulu ya, Kak." /></div>
+          <div className="mt-4 text-left"><VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di bawah dulu." /></div>
         )}
       </section>
 
       {pr && outlet.feedbackPrompt && (
         <section className="px-4 mt-6">
           <div className={`card space-y-5 ${gate ? 'border-brand' : ''}`}>
-            <div className="text-xs font-bold text-deep">{gate ? 'Jawab dulu soal kunjungan sebelumnya ya, Kak (5 detik) — voucher langsung bisa dipakai setelahnya.' : 'Soal kunjungan sebelumnya:'}</div>
+            {gate && <div className="text-xs font-bold text-deep">Nilai kunjungan sebelumnya dulu ya, Kak, biar voucher bisa ditukar.</div>}
             {pr.needTaste && (
               <FeedbackBlock kind="taste" stampId={pr.stampId} meta={meta} onDone={() => setReviewDone((d) => ({ ...d, taste: true }))}
                 title={`Cimol dari ${pr.outletName} ${pr.whenText}, rasanya gimana?`} />
@@ -223,7 +223,7 @@ export default function Scan() {
       {activeVouchers.length > 0 && (
         <section className="px-4 mt-6 space-y-3">
           <div className="font-extrabold">Voucher Kakak</div>
-          {activeVouchers.map((v) => <VoucherCard key={v.id} v={v} canRedeem={canRedeem} onRedeem={setRedeem} hint="Jawab pertanyaan di atas dulu ya, Kak." />)}
+          {activeVouchers.map((v) => <VoucherCard key={v.id} v={v} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di atas dulu." />)}
         </section>
       )}
       {otherVouchers.filter((v) => v.status === 'scheduled').length > 0 && (

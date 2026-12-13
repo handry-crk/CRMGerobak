@@ -5,14 +5,15 @@ from datetime import timedelta
 
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from ..utils import add_days, format_rp, format_tanggal, iso, new_id, new_redeem_code, now_utc, today_wib
+from ..utils import add_days, format_rp, format_tanggal, iso, new_id, new_redeem_code, now_utc, today_wib, wib_range, wib_day_of
 
 
 def voucher_public(v: dict, settings: dict | None = None) -> dict:
     return {
         "id": v["_id"],
         "type": v["type"],
-        "title": v["title"],
+        # Nama lama "Voucher Balik Lagi: Potongan 3.000" diringkas; nilainya sudah tampil terpisah
+        "title": "Potongan Balik Lagi" if v["type"] == "balik_lagi" and v.get("minSpendRp") and str(v["title"]).startswith("Voucher Balik Lagi") else v["title"],
         "valueRp": v.get("valueRp", 0),
         "minSpendRp": v.get("minSpendRp", 0),
         "validFrom": v["validFrom"],
@@ -52,7 +53,7 @@ async def create_welcome_voucher(db: AsyncIOMotorDatabase, member_id: str, setti
         "_id": new_id("vch"),
         "memberId": member_id,
         "type": "balik_lagi",
-        "title": f"Voucher Balik Lagi: {cfg['title']}",
+        "title": "Potongan Balik Lagi" if cfg.get("minSpendRp") else f"Balik Lagi: {cfg['title']}",
         "valueRp": int(cfg["valueRp"]),
         "minSpendRp": int(cfg["minSpendRp"]),
         "validFrom": valid_from,
@@ -148,14 +149,14 @@ async def redeem_voucher(
     """Penukaran: voucher aktif + member sedang di gerobak (ada scan ≤ outletSessionMinutes lalu)."""
     voucher = await db.vouchers.find_one({"_id": voucher_id, "memberId": member["_id"]})
     if not voucher:
-        raise RedeemError("Voucher tidak ditemukan.", "not_found")
+        raise RedeemError("Voucher ini nggak ketemu, Kak. Buka lagi halaman Stamp & voucher saya ya.", "not_found")
     today = today_wib()
     if voucher["status"] == "used":
-        raise RedeemError("Voucher ini sudah ditukar.", "used")
+        raise RedeemError("Voucher ini udah ditukar sebelumnya, Kak.", "used")
     if voucher["status"] == "expired" or voucher["validTo"] < today:
-        raise RedeemError("Voucher sudah lewat masa berlakunya.", "expired")
+        raise RedeemError("Voucher ini udah lewat masa berlakunya. Kumpulin stamp lagi buat hadiah berikutnya ya, Kak.", "expired")
     if voucher["status"] == "scheduled" or voucher["validFrom"] > today:
-        raise RedeemError(f"Voucher baru bisa dipakai mulai {format_tanggal(voucher['validFrom'])}.", "not_yet")
+        raise RedeemError(f"Voucher ini baru bisa dipakai mulai {format_tanggal(voucher['validFrom'])} ya, Kak.", "not_yet")
 
     options = voucher.get("options") or []
     choice = (choice or "").strip() or None
@@ -179,13 +180,13 @@ async def redeem_voucher(
         # karena voucher potongan dipakai sebelum bayar/dilayani.
         from .stamp import pending_review
         if await pending_review(db, member["_id"], exclude_stamp_id=recent["_id"]):
-            raise RedeemError("Kasih nilai kunjungan sebelumnya dulu ya, Kak (rasa & pelayanan), baru voucher bisa ditukar.", "need_review")
+            raise RedeemError("Nilai kunjungan sebelumnya dulu ya, Kak, biar voucher bisa ditukar.", "need_review")
 
     # Lapis 1: kuota penukaran per gerobak per hari
     quota = int(settings.get("maxRedemptionsPerOutletPerDay", 0) or 0)
     if quota:
         used_today = await db.vouchers.count_documents(
-            {"status": "used", "usedOutletId": outlet["_id"], "usedAt": {"$gte": today, "$lte": today + "T23:59:59Z"}}
+            {"status": "used", "usedOutletId": outlet["_id"], "usedAt": wib_range(today, today)}
         )
         if used_today >= quota:
             await db.alerts.insert_one({
@@ -213,5 +214,5 @@ async def redeem_voucher(
     )
     fresh = await db.vouchers.find_one({"_id": voucher_id})
     if fresh.get("status") != "used" or fresh.get("redeemCode") != code:
-        raise RedeemError("Voucher ini sudah ditukar.", "used")
+        raise RedeemError("Voucher ini udah ditukar sebelumnya, Kak.", "used")
     return voucher_public(fresh)

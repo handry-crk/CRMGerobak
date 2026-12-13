@@ -36,7 +36,7 @@ function voucher(id, type, status) {
   const s = cfg(); const w = s.welcomeVoucher
   const base = type === 'stamp_reward'
     ? { title: s.rewardTitle, valueRp: s.rewardValueRp, options: (s.rewardTiers || []).slice(-1)[0]?.options || [], minSpendRp: 0, validFrom: day(status === 'scheduled' ? 1 : 0), validTo: day(s.rewardVoucherValidDays), isDiscount: false, crewInstruction: `Berikan ${s.rewardTitle}`, description: '' }
-    : { title: `Voucher Balik Lagi: ${w.title}`, valueRp: w.valueRp, minSpendRp: w.minSpendRp, validFrom: day(status === 'scheduled' ? w.startAfterDays : -1), validTo: day((status === 'scheduled' ? w.startAfterDays : -1) + w.validDays),
+    : { title: w.minSpendRp ? 'Potongan Balik Lagi' : `Balik Lagi: ${w.title}`, valueRp: w.valueRp, minSpendRp: w.minSpendRp, validFrom: day(status === 'scheduled' ? w.startAfterDays : -1), validTo: day((status === 'scheduled' ? w.startAfterDays : -1) + w.validDays),
       isDiscount: w.minSpendRp > 0, crewInstruction: w.minSpendRp ? `Kurangi total belanja Rp${rp(w.valueRp)} (min. belanja Rp${rp(w.minSpendRp)})` : `Berikan ${w.title}`, description: w.minSpendRp ? `Min. belanja Rp${rp(w.minSpendRp)}` : '' }
   const used = mem.used[id]
   return { id, type, status: used ? 'used' : status, usedAt: used || null, usedOutletName: used ? outlet().name : null, redeemCode: used ? 'DEMO' : null, campaignCode: null, ...base }

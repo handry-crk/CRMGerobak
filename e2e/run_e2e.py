@@ -232,7 +232,7 @@ async def main(base: str, chrome: str, shots: str):
             await g.goto(f"{base}/panduan-crew")  # tanpa login
             await g.wait_for_selector("text=Lihat layar merah di HP customer")
             await g.click("text=Ganti HP atau stamp-nya hilang")
-            await g.wait_for_selector("text=nomor yang sama seperti saat daftar")
+            await g.wait_for_selector("text=nomor yang sama seperti saat gabung")
             await g.screenshot(path=f"{shots}/g_panduan_crew.png", full_page=True)
             await gp.close()
         await step("Panduan: menu admin dengan pencarian, halaman crew terbuka tanpa login", t_guides())
@@ -252,7 +252,7 @@ async def main(base: str, chrome: str, shots: str):
             assert await pg.input_value("#phone") == "081234567890"
             await pg.click('button:has-text("Ambil stamp")')
             await pg.wait_for_selector("text=Stamp pertama dapet")
-            await expect(pg.locator("text=Voucher Balik Lagi").first).to_be_visible()
+            await expect(pg.locator("text=Potongan Balik Lagi").first).to_be_visible()
             await expect(pg.locator("text=Udah dilayani?").first).to_be_visible()
             assert await pg.locator("text=rasanya gimana").count() == 0
             await pg.screenshot(path=f"{shots}/c01_register.png", full_page=True)
@@ -294,7 +294,7 @@ async def main(base: str, chrome: str, shots: str):
 
         async def t_redeem_green():
             await pg.locator('button:has-text("Tukar sekarang di gerobak")').first.click()
-            await pg.wait_for_selector("text=Tunjukkan layar ini")
+            await pg.wait_for_selector("text=di depan crew")
             await pg.click('button:text-is("Tukar")')
             await pg.wait_for_selector("text=Voucher ditukar")
             await expect(pg.locator("text=Crew: Berikan Cimol Bojot kecil gratis").first).to_be_visible()
@@ -335,7 +335,7 @@ async def main(base: str, chrome: str, shots: str):
             await p3.fill("#phone", "08990000111")
             await p3.click('button:has-text("Ambil stamp")')
             await p3.wait_for_selector("text=terdaftar sebagai crew")
-            assert await p3.locator("text=Voucher Balik Lagi").count() == 0
+            assert await p3.locator("text=Potongan Balik Lagi").count() == 0
             await ctx3.close()
         await step("Customer (crew): stamp tercatat tanpa voucher", t_staff_scan())
 
@@ -525,7 +525,7 @@ async def main(base: str, chrome: str, shots: str):
             await expect(tp.locator("text=1 stamp lagi").first).to_be_visible()
             await tp.screenshot(path=f"{shots}/t01_kartu_tangga.png", full_page=True)
             await tp.goto(f"{base}/s/{qb}")
-            await tp.wait_for_selector("text=Stamp ke-2 dapet hadiah, Kak: Topping gratis!")
+            await tp.wait_for_selector("text=Stamp ke-2 masuk! Kakak dapet Topping gratis.")
             await expect(tp.locator("text=Bebas pilih satu").first).to_be_visible()
             await tp.screenshot(path=f"{shots}/t02_hadiah_tingkat.png", full_page=True)
             await tp.locator('div.card:has-text("Topping gratis") button:has-text("Tukar sekarang di gerobak")').click()

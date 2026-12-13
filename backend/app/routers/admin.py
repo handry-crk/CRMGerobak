@@ -20,7 +20,7 @@ from ..services import analytics
 from ..services.jobs import JOBS
 from ..services.sticker import sticker_pdf, tentcard_pdf
 from ..services.voucher import create_campaign_vouchers, create_reward_voucher, voucher_public
-from ..utils import add_days, iso, mask_phone, new_id, new_qr_token, normalize_phone, now_utc, today_wib
+from ..utils import add_days, iso, mask_phone, new_id, new_qr_token, normalize_phone, now_utc, today_wib, wib_range, wib_day_of
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 OPS_ROLES = ("Manager", "Marketing Team Leader", "CRM Lead")
@@ -622,7 +622,7 @@ async def wipe_test_data(body: WipeIn, user: dict = Depends(MGR), db: AsyncIOMot
 async def list_feedback(from_: str | None = Query(default=None, alias="from"), to: str | None = None, max_rating: int | None = None,
                         user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     from_, to = day_range(from_, to, 29)
-    q: dict = {"at": {"$gte": from_, "$lte": to + "T23:59:59Z"}, **area_filter(user)}
+    q: dict = {"at": wib_range(from_, to), **area_filter(user)}
     if max_rating:
         q["rating"] = {"$lte": max_rating, "$ne": None}
     outlets = {o["_id"]: o["name"] async for o in db.outlets.find({}, {"name": 1})}
@@ -934,12 +934,12 @@ async def export(kind: str, from_: str | None = Query(default=None, alias="from"
     elif kind == "feedback":
         rows = [{"at": f["at"], "memberId": f["memberId"], "outlet": f.get("outletCode"), "area": f.get("area"), "rating": f.get("rating"),
                  "ratingGroup": rating_group(f["rating"]) if f.get("rating") else None, "service": f.get("service"), "tags": ",".join(f.get("tags") or []), "comment": f.get("comment")}
-                async for f in db.feedback.find({"at": {"$gte": from_, "$lte": to + "T23:59:59Z"}})]
+                async for f in db.feedback.find({"at": wib_range(from_, to)})]
         resp = _csv(rows, ["at", "memberId", "outlet", "area", "rating", "ratingGroup", "service", "tags", "comment"])
     elif kind == "vouchers":
         rows = [{"id": v["_id"], "memberId": v["memberId"], "type": v["type"], "title": v["title"], "valueRp": v.get("valueRp"), "validFrom": v["validFrom"],
                  "validTo": v["validTo"], "status": v["status"], "usedAt": v.get("usedAt"), "usedOutlet": v.get("usedOutletName"), "campaignCode": v.get("campaignCode")}
-                async for v in db.vouchers.find({"createdAt": {"$gte": from_, "$lte": to + "T23:59:59Z"}})]
+                async for v in db.vouchers.find({"createdAt": wib_range(from_, to)})]
         resp = _csv(rows, ["id", "memberId", "type", "title", "valueRp", "validFrom", "validTo", "status", "usedAt", "usedOutlet", "campaignCode"])
     else:
         raise HTTPException(404, {"code": "not_found", "message": "Jenis export tidak dikenal."})

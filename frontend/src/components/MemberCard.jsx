@@ -65,7 +65,7 @@ export default function MemberCard({ member, active, total, rewardTitle, tiers, 
 
   const rows = [
     ['No. member', member.memberNo || '–'],
-    ['Nomor WA', member.maskedPhone],
+    ['No. WhatsApp', member.maskedPhone],
     ['Kota', member.city || '–'],
     ['Member sejak', fmtTanggal(member.joinedAt)],
     ['Kunjungan', `${member.visits}×`],

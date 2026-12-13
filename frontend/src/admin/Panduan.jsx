@@ -55,12 +55,12 @@ const SECTIONS = [
     ['Perangkat baru berkali-kali', 'device hp ganti', () => <>Satu nomor dipakai dari banyak HP. Bisa satu keluarga berbagi nomor, bisa juga nomor dipinjamkan. Pantau bersama tanda lain.</>],
   ]],
   ['Permintaan dari customer', [
-    ['Ganti HP / stamp hilang', 'pindah perangkat', () => <>Arahkan ke halaman “Stamp &amp; voucher saya”: isi nama panggilan dan nomor yang sama seperti saat daftar.</>],
+    ['Ganti HP / stamp hilang', 'pindah perangkat', () => <>Arahkan ke halaman “Stamp &amp; voucher saya”: isi nama panggilan dan nomor yang sama seperti saat gabung.</>],
     ['Lupa nama panggilan', 'nama tidak cocok terkunci', () => <>Setelah 5 kali salah, nomor terkunci 1 jam. Pastikan dulu pemilik nomornya (minta ia menghubungi dari nomor WA tersebut), baru beri tahu nama yang terdaftar di menu Member.</>],
     ['Stamp ditolak karena lokasi padahal di gerobak', 'lokasi gps salah tolak', () => <>Minta ia menekan “Cek lokasi lagi” dan mengizinkan lokasi. Bila tetap gagal dan keluhannya masuk akal, tambahkan stamp manual dari detail member dengan alasan, lalu periksa koordinat gerobaknya.</>],
     ['Voucher hangus atau salah tekan Tukar', 'kompensasi ganti voucher', () => <>Voucher yang sudah ditukar tidak bisa dibatalkan. Bila layak, beri voucher manual pengganti dari detail member dengan alasan yang jelas.</>],
     ['Minta data dihapus', 'hapus akun pdp', () => <>Customer bisa menghapus sendiri: “Stamp &amp; voucher saya” → Hapus akun saya. Bila ia meminta lewat kontak resmi, hapus dari detail member dengan alasan “permintaan pemilik data”. Nomor dan nama langsung hilang.</>],
-    ['Berhenti menerima promo', 'opt out wa', () => <>Di halaman “Stamp &amp; voucher saya”, matikan “Terima info promo via WA”. Kolom optIn di ekspor akan menjadi False: jangan kirimi promo.</>],
+    ['Berhenti menerima promo', 'opt out wa', () => <>Di halaman “Stamp &amp; voucher saya”, matikan “Terima info promo via WhatsApp”. Kolom optIn di ekspor akan menjadi False: jangan kirimi promo.</>],
   ]],
   ['Data pribadi', [
     ['Aturan memakai data member', 'uu pdp privasi nomor ekspor csv', () => <ul className="list-disc pl-5 space-y-1">

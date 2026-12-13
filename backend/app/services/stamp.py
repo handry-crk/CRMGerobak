@@ -45,9 +45,9 @@ async def outlet_by_token(db: AsyncIOMotorDatabase, qr_token: str) -> dict:
     replaced = await db.outlets.find_one({"oldTokens": qr_token})
     if replaced or (outlet and not outlet.get("active", True)):
         raise StampError(
-            "QR gerobak ini sudah diganti. Minta crew tunjukkan stiker yang baru ya, Kak.", "qr_replaced", 410
+            "Minta crew menunjukkan stiker QR yang baru ya, Kak.", "qr_replaced", 410
         )
-    raise StampError("QR tidak dikenal.", "qr_unknown", 404)
+    raise StampError("Scan ulang stiker QR di gerobak, atau minta crew menunjukkan stikernya.", "qr_unknown", 404)
 
 
 def reward_tiers_of(settings: dict) -> list[dict]:
@@ -86,9 +86,9 @@ def verify_claim(member: dict, name: str | None) -> None:
     if not member.get("name"):
         return  # akun lama tanpa nama
     if not rate_limiter.hit(f"claim:{member['phone']}", 5, 3600):
-        raise StampError("Terlalu banyak percobaan untuk nomor ini. Coba lagi 1 jam lagi ya, Kak.", "claim_locked", 429)
+        raise StampError("Terlalu banyak percobaan. Coba lagi dalam 1 jam ya, Kak.", "claim_locked", 429)
     if _norm_name(name) != _norm_name(member["name"]):
-        raise StampError("Nomor ini sudah terdaftar. Isi nama panggilan yang sama seperti saat daftar ya, Kak.", "name_mismatch", 403)
+        raise StampError("Nomor ini sudah gabung. Isi nama panggilan yang sama seperti saat gabung ya, Kak.", "name_mismatch", 403)
 
 
 async def find_member_by_device(db: AsyncIOMotorDatabase, device_token: str | None) -> dict | None:
@@ -165,7 +165,7 @@ async def attach_device(db: AsyncIOMotorDatabase, member: dict, device_token: st
 async def evaluate_rules(db: AsyncIOMotorDatabase, member: dict, outlet: dict, settings: dict) -> tuple[bool, str | None, str | None]:
     """Kembalikan (granted, reason_code, friendly_message)."""
     if member.get("blocked"):
-        return False, "blocked", "Akun ini sedang ditinjau. Hubungi kami via WA ya, Kak."
+        return False, "blocked", "Akun ini sedang ditinjau. Hubungi WhatsApp resmi Cimol Bojot AA ya, Kak."
     today = today_wib()
     today_granted = [s async for s in db.stamps.find({"memberId": member["_id"], "day": today, "granted": True})]
     per_outlet = sum(1 for s in today_granted if s["outletId"] == outlet["_id"])
@@ -277,12 +277,12 @@ async def process_stamp(
             used = await db.stamps.count_documents({"memberId": member["_id"], "granted": True, "noLocation": True,
                                                     "day": {"$gte": add_days(today_wib(), -6)}})
             if used >= int(settings.get("noLocationStampsPer7d", 1)):
-                granted, reason, message = False, "need_location", "Biar stamp-nya masuk, izinkan lokasi dulu ya, Kak. Cuma buat mastiin Kakak lagi di gerobak."
+                granted, reason, message = False, "need_location", "Izinkan lokasi dulu ya, Kak"
     suspicious = None
     if granted and block_mode and distance is not None and not far:
         suspicious = await impossible_travel(db, member["_id"], outlet, distance)
         if suspicious:
-            granted, reason, message = False, "lokasi_tidak_wajar", "Lokasi Kakak belum bisa dipastikan. Coba lagi nanti ya, atau tunjukkan layar ini ke crew."
+            granted, reason, message = False, "lokasi_tidak_wajar", "Lokasi Kakak belum bisa dipastikan, jadi stamp kali ini belum masuk. Scan lagi di kunjungan berikutnya ya."
     if granted:
         # Kunci atomik per member-outlet-hari: request kembar yang datang bersamaan hanya satu yang lolos
         try:
@@ -414,7 +414,7 @@ async def build_response(
             if card_full:
                 headline = f"{per_reward} stamp penuh! {reward['title']} buat Kakak."
             else:
-                headline = f"Stamp ke-{active} dapet hadiah, Kak: {reward['title']}!"
+                headline = f"Stamp ke-{active} masuk! Kakak dapet {reward['title']}."
             if reward.get("status") == "scheduled":
                 headline += " Bisa ditukar mulai besok ya."
         elif is_new:

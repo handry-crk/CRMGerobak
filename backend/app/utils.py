@@ -138,3 +138,19 @@ def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 def ensure_dir(path: str) -> str:
     os.makedirs(path, exist_ok=True)
     return path
+
+
+def _wib_start_utc(day: str) -> str:
+    """Awal hari WIB dalam UTC, tanpa akhiran, supaya bisa dibandingkan dengan string iso() (yang memakai mikrodetik + Z)."""
+    return datetime.fromisoformat(day).replace(tzinfo=WIB).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def wib_range(from_day: str, to_day: str | None = None) -> dict:
+    """Filter Mongo untuk timestamp UTC yang jatuh pada hari WIB from_day..to_day (inklusif).
+    Jangan pakai {"$gte": day, "$lte": day + "T23:59:59Z"}: itu hari UTC, bergeser 7 jam dari hari WIB."""
+    return {"$gte": _wib_start_utc(from_day), "$lt": _wib_start_utc(add_days(to_day or from_day, 1))}
+
+
+def wib_day_of(ts: str) -> str:
+    """Hari WIB dari timestamp iso() UTC."""
+    return day_str(datetime.fromisoformat(ts.replace("Z", "+00:00")))

@@ -126,7 +126,7 @@ export default function Me() {
 
       <section className="px-4 mt-6 space-y-3 text-sm">
         <label className="flex items-center justify-between card">
-          <span>Terima info promo via WA</span>
+          <span>Terima info promo via WhatsApp</span>
           <input type="checkbox" checked={member.optIn} onChange={toggleOptIn} className="w-5 h-5" />
         </label>
         <button className="tap-link" onClick={() => { setDevice(null); setPhase('phone') }}>Ganti nomor / pakai HP lain</button>

@@ -51,7 +51,7 @@ export default function Privasi() {
         <H>Hak Kakak</H>
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Melihat dan mengubah data:</b> buka “Stamp &amp; voucher saya”, ketuk kartu.</li>
-          <li><b>Berhenti menerima promo:</b> matikan pilihan “Terima info promo via WA”.</li>
+          <li><b>Berhenti menerima promo:</b> matikan pilihan “Terima info promo via WhatsApp”.</li>
           <li><b>Menghapus akun:</b> tombol “Hapus akun saya” di bagian bawah halaman yang sama. Stamp dan voucher ikut hangus dan tidak bisa dikembalikan.</li>
           <li><b>Menolak berbagi lokasi:</b> boleh, tapi stamp tanpa lokasi dibatasi.</li>
         </ul>

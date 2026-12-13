@@ -89,7 +89,7 @@ async def post_stamp(body: StampIn, request: Request, db: AsyncIOMotorDatabase =
 async def post_feedback(body: FeedbackIn, member: dict = Depends(current_member), db: AsyncIOMotorDatabase = Depends(get_db)):
     stamp = await db.stamps.find_one({"_id": body.stampId, "memberId": member["_id"], "granted": True})
     if not stamp:
-        raise HTTPException(404, {"code": "stamp_unknown", "message": "Kunjungan tidak ditemukan."})
+        raise HTTPException(404, {"code": "stamp_unknown", "message": "Kunjungan ini nggak ketemu, Kak. Muat ulang halamannya ya."})
     if body.rating is None and body.service is None:
         raise HTTPException(422, {"code": "empty", "message": "Pilih salah satu emoji dulu ya, Kak."})
     outlet = await db.outlets.find_one({"_id": stamp["outletId"]})
@@ -138,7 +138,7 @@ async def post_profile(body: ProfileIn, member: dict = Depends(current_member), 
         upd["name"] = body.name.strip()[:40] or None
     if body.source is not None:
         if body.source not in SOURCES:
-            raise HTTPException(422, {"code": "bad_source", "message": "Pilihan tidak dikenal."})
+            raise HTTPException(422, {"code": "bad_source", "message": "Pilihannya belum pas, Kak. Pilih salah satu yang ada ya."})
         upd["source"] = body.source
     if upd:
         await db.members.update_one({"_id": member["_id"]}, {"$set": upd})
@@ -227,7 +227,7 @@ async def switch_device(body: SwitchIn, request: Request, db: AsyncIOMotorDataba
         raise HTTPException(422, {"code": "bad_phone", "message": "Nomor WhatsApp-nya belum pas, Kak."})
     member = await db.members.find_one({"phone": phone})
     if not member:
-        raise HTTPException(404, {"code": "not_member", "message": "Nomor ini belum terdaftar. Scan QR di gerobak dulu ya."})
+        raise HTTPException(404, {"code": "not_member", "message": "Nomor ini belum gabung, Kak. Scan QR di gerobak dulu ya."})
     try:
         stamp_svc.verify_claim(member, body.name)
     except StampError as e:

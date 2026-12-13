@@ -142,3 +142,15 @@ async def test_admin_profiles_melengkapi_email_dan_jabatan_tanpa_menimpa(client,
     assert users["Sudah"]["email"] == "lama@contoh.test" and users["Sudah"]["title"] == "Staf"   # yang sudah terisi tidak ditimpa
     ok = await client.post("/api/admin/login", json={"name": "faisal@contoh.test", "pin": "5731"})
     assert ok.status_code == 200 and ok.json()["user"]["title"] == "CRM Supervisor"
+
+
+async def test_rentang_hari_wib_untuk_timestamp_utc():
+    from app.utils import wib_day_of, wib_range
+    r = wib_range("2026-12-14")
+    assert r == {"$gte": "2026-12-13T17:00:00", "$lt": "2026-12-14T17:00:00"}
+    dini_hari = "2026-12-13T17:49:00.123456Z"   # 00.49 WIB tanggal 14
+    malam = "2026-12-14T16:59:59.999999Z"       # 23.59 WIB tanggal 14
+    besok = "2026-12-14T17:00:00.000001Z"       # 00.00 WIB tanggal 15
+    assert r["$gte"] <= dini_hari < r["$lt"] and r["$gte"] <= malam < r["$lt"] and not besok < r["$lt"]
+    assert wib_day_of(dini_hari) == "2026-12-14" and wib_day_of(besok) == "2026-12-15"
+    assert wib_range("2026-12-01", "2026-12-07")["$lt"] == "2026-12-07T17:00:00"

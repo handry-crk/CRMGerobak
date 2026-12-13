@@ -2,6 +2,11 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 20, "date": "2026-12-14", "title": "Teks di halaman customer dirapikan", "items": [
+        "Petunjuk tukar voucher diperbaiki: tekan Tukar di depan crew, lalu tunjukkan layar merahnya.",
+        "Pesan error lebih jelas dan seragam (judul mengikuti masalahnya, selalu ada langkah berikutnya); istilah 'gabung' dan 'WhatsApp' dipakai di semua tempat.",
+        "Voucher member baru kini bernama 'Potongan Balik Lagi'. Pesan login admin memakai kata 'masuk'.",
+    ]},
     {"id": 18, "date": "2026-12-09", "title": "Peringatan 'program resmi' dihapus", "items": [
         "Tidak ada lagi perbandingan dengan program resmi. Yang tersimpan di Pengaturan itulah programnya.",
         "Kalimat 'Program aktif' di Ringkasan dan Pengaturan tetap ada sebagai ringkasan, tanpa peringatan dan tanpa tombol Kembalikan.",

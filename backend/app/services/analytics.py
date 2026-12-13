@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
-from ..utils import add_days, parse_iso, today_wib
+from ..utils import add_days, parse_iso, today_wib, wib_range, wib_day_of
 
 
 def _pct(a: int | float, b: int | float) -> float | None:
@@ -96,14 +96,14 @@ async def summary(db: AsyncIOMotorDatabase, from_day: str, to_day: str, area: st
     if restrict:
         ids = [m["_id"] async for m in db.members.find({"firstOutletId": {"$in": outlet_ids}}, {"_id": 1})]
         vq_members = {"memberId": {"$in": ids}}
-    v_range = {"createdAt": {"$gte": from_day, "$lte": to_day + "T23:59:59Z"}}
+    v_range = {"createdAt": wib_range(from_day, to_day)}
     reward_issued = await db.vouchers.count_documents({"type": "stamp_reward", **v_range, **vq_members})
     reward_used = await db.vouchers.count_documents({"type": "stamp_reward", "status": "used", **v_range, **vq_members})
     bl_issued = await db.vouchers.count_documents({"type": "balik_lagi", **v_range, **vq_members})
     bl_used = await db.vouchers.count_documents({"type": "balik_lagi", "status": "used", **v_range, **vq_members})
 
     # Rating
-    fq: dict = {"at": {"$gte": from_day, "$lte": to_day + "T23:59:59Z"}}
+    fq: dict = {"at": wib_range(from_day, to_day)}
     if restrict:
         fq["outletId"] = {"$in": outlet_ids}
     ratings, services, groups = [], [], Counter()
@@ -252,9 +252,9 @@ async def reconciliation(db: AsyncIOMotorDatabase, from_day: str, to_day: str, a
     """Lapis 3: hadiah keluar (laporan Ops per outlet-day) vs penukaran voucher di sistem."""
     outlets = await outlet_map(db, area_q or {})
     redeemed: dict[tuple, int] = defaultdict(int)
-    async for v in db.vouchers.find({"status": "used", "usedAt": {"$gte": from_day, "$lte": to_day + "T23:59:59Z"}}, {"usedOutletId": 1, "usedAt": 1}):
+    async for v in db.vouchers.find({"status": "used", "usedAt": wib_range(from_day, to_day)}, {"usedOutletId": 1, "usedAt": 1}):
         if v.get("usedOutletId") in outlets:
-            redeemed[(v["usedOutletId"], v["usedAt"][:10])] += 1
+            redeemed[(v["usedOutletId"], wib_day_of(v["usedAt"]))] += 1
     reported: dict[tuple, dict] = {}
     async for t in db.outlet_transactions.find({"day": {"$gte": from_day, "$lte": to_day}, "outletId": {"$in": list(outlets)}}):
         reported[(t["outletId"], t["day"])] = t

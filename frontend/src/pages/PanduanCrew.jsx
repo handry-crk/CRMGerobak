@@ -93,7 +93,7 @@ export default function PanduanCrew() {
           <QA q="Voucher tertulis “mulai besok” atau “segera berlaku”">Belum bisa dipakai hari ini. Tanggal mulainya tertulis di voucher.</QA>
           <QA q="Tombol Tukar tidak bisa ditekan">Customer perlu scan QR gerobak dulu, lalu menjawab pertanyaan penilaian singkat yang muncul.</QA>
           <QA q="“Penukaran di gerobak ini hari ini sudah penuh”">Kuota penukaran harian gerobak tercapai. Voucher customer tetap aman dan bisa dipakai besok. Laporkan ke Ops.</QA>
-          <QA q="Ganti HP atau stamp-nya hilang">Buka QR lagi, pilih “Lihat stamp &amp; voucher saya”, lalu isi nama panggilan dan nomor yang sama seperti saat daftar.</QA>
+          <QA q="Ganti HP atau stamp-nya hilang">Buka QR lagi, pilih “Lihat stamp &amp; voucher saya”, lalu isi nama panggilan dan nomor yang sama seperti saat gabung.</QA>
           <QA q="QR tidak terbaca atau muncul “QR sudah diganti”">Stiker rusak atau sudah lama. Laporkan ke Ops untuk minta stiker baru.</QA>
           <QA q="Customer tidak mau memberi nomor atau ingin datanya dihapus">Tidak apa-apa, ikut program itu sukarela. Akun bisa dihapus sendiri dari “Stamp &amp; voucher saya” → Hapus akun saya.</QA>
           <QA q="HP customer tidak ada sinyal">Stamp tidak bisa masuk tanpa internet. Layani seperti biasa, customer bisa scan di kunjungan berikutnya. Jangan memberi stamp atau hadiah susulan.</QA>

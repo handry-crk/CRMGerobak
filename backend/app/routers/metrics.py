@@ -8,7 +8,7 @@ from ..config import config
 from ..db import get_db
 from ..security import day_range, parse_day
 from ..services import analytics
-from ..utils import add_days, today_wib
+from ..utils import add_days, today_wib, wib_range, wib_day_of
 
 router = APIRouter(prefix="/api/public-metrics", tags=["metrics"])
 
@@ -23,7 +23,7 @@ async def ratings(from_: str | None = Query(default=None, alias="from"), to: str
     from_, to = day_range(from_, to, 29)
     outlets = {o["_id"]: o async for o in db.outlets.find({})}
     agg: dict = {}
-    async for f in db.feedback.find({"at": {"$gte": from_, "$lte": to + "T23:59:59Z"}}):
+    async for f in db.feedback.find({"at": wib_range(from_, to)}):
         o = outlets.get(f["outletId"])
         row = agg.setdefault(f["outletId"], {"outletCode": o["code"] if o else None, "outlet": o["name"] if o else None,
                                               "area": f.get("area"), "n": 0, "sum": 0, "ns": 0, "sums": 0, "puas": 0, "tags": {}})
@@ -49,7 +49,7 @@ async def crm(date: str | None = None, db: AsyncIOMotorDatabase = Depends(get_db
     """KPI CRM Lead di Daily Tracker: member (member baru) & loyalty (redemption loyalty) pada tanggal tsb."""
     day = parse_day(date, today_wib())
     member = await db.members.count_documents({"joinedDay": day})
-    loyalty = await db.vouchers.count_documents({"status": "used", "usedAt": {"$gte": day, "$lte": day + "T23:59:59Z"}})
+    loyalty = await db.vouchers.count_documents({"status": "used", "usedAt": wib_range(day, day)})
     stamps = await db.stamps.count_documents({"day": day, "granted": True})
     return {"date": day, "member": member, "loyalty": loyalty, "stamps": stamps}
 
