@@ -65,21 +65,38 @@ async def main(base: str, chrome: str, shots: str):
         ad.set_default_timeout(10000)
         ad.on("pageerror", lambda e: errors.append("admin: " + str(e)))
 
-        async def admin_login(name, pin):
+        async def admin_login(name, pin, keep_popup=False):
             await ad.goto(f"{base}/admin")
             await ad.wait_for_selector("input[name=adminName]")
             await ad.fill("input[name=adminName]", name)
             await ad.fill("input[type=password]", pin)
             await ad.click('button:has-text("Masuk")')
             await ad.wait_for_selector("text=Stamp Bojot · Dashboard")
+            if keep_popup:
+                return
+            # pop-up "Yang baru" muncul sekali setelah masuk; tunda supaya langkah lain tidak terhalang
+            try:
+                await ad.wait_for_selector('[aria-labelledby="updTitle"]', timeout=2500)
+                await ad.click('button:has-text("Ingatkan saat masuk berikutnya")')
+                await ad.wait_for_selector('[aria-labelledby="updTitle"]', state="detached")
+            except Exception:
+                pass
 
         async def admin_logout():
             await ad.click('button:has-text("Keluar")')
             await ad.wait_for_selector("input[name=adminName]")
 
         async def t_admin_login():
-            await admin_login("Admin", "1234")
+            await admin_login("Admin", "1234", keep_popup=True)
+            dlg = '[aria-labelledby="updTitle"]'
+            await ad.wait_for_selector(f"{dlg} >> text=Yang baru di dashboard")
+            assert await ad.locator(f'{dlg} >> span:text-is("Baru")').count() == 5      # akun baru: 5 pembaruan terbaru
+            await ad.screenshot(path=f"{shots}/a00_yang_baru_popup.png")
+            await ad.click(f'{dlg} >> button:has-text("Ingatkan saat masuk berikutnya")')
+            await ad.reload()
             await ad.wait_for_selector("text=Member aktif 30 hari")
+            await ad.wait_for_timeout(800)
+            assert await ad.locator(dlg).count() == 0                        # sesi yang sama: tidak muncul lagi
             await ad.screenshot(path=f"{shots}/a01_ringkasan.png")
         await step("Admin: login Manager & Ringkasan tampil", t_admin_login())
 
@@ -189,16 +206,32 @@ async def main(base: str, chrome: str, shots: str):
         await step("Admin: terbitkan campaign voucher (segmen semua)", t_campaign())
 
         async def t_updates():
-            await ad.wait_for_selector("text=pembaruan sistem baru")
-            await ad.click("text=pembaruan sistem baru")
-            await ad.wait_for_selector('[aria-label="Pembaruan sistem"] >> text=role Viewer dihapus')
-            await ad.screenshot(path=f"{shots}/a_pembaruan.png")
-            await ad.click('[aria-label="Pembaruan sistem"] >> button:has-text("Tutup")')
+            await ad.click('button.hbtn:has-text("Yang baru")')
+            await ad.wait_for_selector("h1:has-text('Yang baru')")
+            await ad.wait_for_selector("text=Log aktivitas & Riwayat")
+            # Manager membuat pengumuman untuk CRM Lead
+            await ad.fill('label:has-text("Judul") input', "Pilot E2E mulai Senin")
+            await ad.fill('label:has-text("Isi") textarea', "Cek stiker QR di tiap gerobak")
+            await ad.select_option('label:has-text("Tautan tombol Buka") select', "/admin/outlet")
+            await ad.click('form button:has-text("CRM Lead")')
+            await ad.click('button:has-text("Terbitkan pengumuman")')
+            await ad.wait_for_selector("text=Pengumuman terbit")
+            await ad.wait_for_selector("text=Pengumuman aktif")
+            await ad.screenshot(path=f"{shots}/a_yang_baru.png", full_page=True)
+            await ad.click('button:has-text("Tandai semua sudah dibaca")')
             await ad.wait_for_timeout(600)
-            await ad.reload()
-            await ad.wait_for_selector('button.hbtn:has-text("Pembaruan")')
-            assert await ad.locator("text=pembaruan sistem baru").count() == 0
-        await step("Admin: notifikasi pembaruan sistem muncul, dibaca, lalu hilang", t_updates())
+            assert await ad.locator('button.hbtn:has-text("Yang baru") span').count() == 0
+            # Riwayat: perubahan data (dengan pengumuman) & aktivitas login
+            await ad.click('nav a:has-text("Riwayat")')
+            await ad.wait_for_selector('text=membuat pengumuman "Pilot E2E mulai Senin"')
+            await ad.fill('input[placeholder="mis. voucher, crew, PIN"]', "pengaturan")
+            await ad.click('button:has-text("Terapkan")')
+            await ad.wait_for_timeout(500)
+            await ad.click('button[role=tab]:has-text("Aktivitas login")')
+            await ad.wait_for_selector("text=Rekap per orang")
+            await ad.wait_for_selector("td >> text=Buka halaman: Yang baru")
+            await ad.screenshot(path=f"{shots}/a_riwayat_aktivitas.png", full_page=True)
+        await step("Admin: Yang baru, pengumuman, dan Riwayat aktivitas", t_updates())
 
         async def t_crew_pov():
             await ad.click('a:has-text("Lihat sebagai crew")')

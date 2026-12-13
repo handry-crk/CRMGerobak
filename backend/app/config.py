@@ -22,6 +22,7 @@ class Config(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "Stamp Bojot <noreply@cimolbojotaa.com>"
     backup_dir: str = "backups"
+    activity_keep_days: int = 180   # Log aktivitas admin disimpan selama ini (env ACTIVITY_KEEP_DAYS)
     enable_scheduler: bool = True
     use_mock_db: bool = False  # True = in-memory (mongomock) untuk coba cepat tanpa MongoDB; data hilang saat restart
     cors_origins: str = ""              # kosong = hanya origin sendiri (frontend disajikan dari server yang sama)

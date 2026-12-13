@@ -1,7 +1,18 @@
 """Riwayat pembaruan sistem. Tambahkan entri BARU DI ATAS dengan id naik setiap kali ada perubahan yang dirilis.
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
+OPS = ["Manager", "Marketing Team Leader", "CRM Lead"]
+
 CHANGELOG: list[dict] = [
+    {"id": 23, "date": "2026-12-14", "title": "Log aktivitas & Riwayat", "link": "/admin/riwayat?tab=aktivitas", "roles": ["Manager"], "items": [
+        "Menu Riwayat → Aktivitas login: siapa masuk, gagal masuk, keluar, ganti PIN, dan halaman yang dibuka, lengkap dengan perangkat dan IP.",
+        "Rekap per orang (terakhir aktif, jumlah masuk, hari aktif, gagal masuk, halaman tersering), filter, dan unduh CSV. Disimpan 180 hari.",
+    ]},
+    {"id": 22, "date": "2026-12-14", "title": "Yang baru tampil otomatis setelah masuk", "link": "/admin/yang-baru", "items": [
+        "Pembaruan yang belum dibaca muncul sekali setelah masuk, dengan tombol Buka, Sudah dibaca, dan Ingatkan saat masuk berikutnya.",
+        "Isi disesuaikan dengan role. Manager bisa membuat pengumuman sendiri untuk role tertentu atau semua orang.",
+        "Riwayat perubahan data kini punya filter tanggal, orang, dan kata kunci, serta bisa diunduh CSV.",
+    ]},
     {"id": 21, "date": "2026-12-14", "title": "Hadiah gabung: langsung dapat hadiah saat scan pertama", "items": [
         "Customer baru langsung dapat potongan atau gratis produk begitu stamp pertamanya masuk; bisa ditukar hari itu di gerobak tempat gabung. Atur di Pengaturan → Hadiah gabung.",
         "Pengaman: satu per HP, nomor crew tidak dapat, kuota tukar per gerobak per hari. Anti-fraud menampilkan member baru, hadiah gabung ditukar, dan rasio member baru per transaksi.",
@@ -92,4 +103,15 @@ CHANGELOG: list[dict] = [
         "Masuk ke akun member dari HP baru wajib nama panggilan yang cocok.",
     ]},
 ]
+# Tautan "Buka" & role tujuan untuk entri lama (kosong = semua role, tanpa tautan)
+_META = {
+    21: ("/admin/pengaturan", OPS), 18: ("/admin/pengaturan", OPS), 17: ("/admin/pengaturan", ["Manager"]), 16: ("/admin/pengaturan", ["Manager"]),
+    14: ("/admin/pengaturan", OPS), 8: ("/admin/panduan", None), 7: ("/demo/crew", OPS), 5: ("/admin/panduan", None),
+    4: ("/admin/antifraud", OPS), 3: ("/admin/pengaturan", OPS), 2: ("/admin/outlet", OPS),
+}
+for _e in CHANGELOG:
+    _link, _roles = _META.get(_e["id"], (None, None))
+    _e.setdefault("link", _link)
+    _e.setdefault("roles", _roles)
+
 LATEST_ID = max(e["id"] for e in CHANGELOG)

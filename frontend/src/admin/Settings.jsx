@@ -1,39 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { fmtRp, fmtTanggal } from '../api.js'
 import { adminApi } from './adminApi.js'
 import { Field, Table, RpInput } from './ui.jsx'
-
-const ACTION_TEXT = {
-  'outlet.create': (a) => `membuat outlet ${a.targetName}`, 'outlet.update': (a) => `mengubah outlet ${a.targetName}`,
-  'outlet.rotate_qr': (a) => `mengganti QR outlet ${a.targetName} (stiker lama tidak berlaku)`, 'outlet.import': (a) => `mengimpor outlet: ${a.detail.created} baru, ${a.detail.updated} diperbarui`,
-  'member.adjust_stamps': (a) => `${a.detail.delta > 0 ? 'menambah' : 'mengurangi'} ${Math.abs(a.detail.delta)} stamp ${a.targetName}${a.detail.reward ? ' (reward terbit)' : ''} — ${a.detail.reason}`,
-  'member.manual_voucher': (a) => `menerbitkan voucher manual "${a.detail.title}" untuk ${a.targetName} — ${a.detail.reason}`,
-  'member.block': (a) => `memblokir ${a.targetName} — ${a.detail.reason}`, 'member.unblock': (a) => `membuka blokir ${a.targetName} — ${a.detail.reason}`,
-  'member.delete': (a) => `menghapus (anonimkan) member ${a.targetName} — ${a.detail.reason}`,
-  'campaign.create': (a) => `membuat campaign ${a.detail.code}: ${a.detail.issued} voucher terbit (segmen ${a.detail.segment || '-'})`,
-  'campaign.revoke': (a) => `menarik campaign ${a.detail.code}: ${a.detail.revoked} voucher dihanguskan — ${a.detail.reason}`,
-  'campaign.delete': (a) => `menghapus campaign ${a.detail.code} (${a.detail.deleted} voucher) — ${a.detail.reason}`,
-  'voucher.void': (a) => `menghanguskan voucher "${a.detail.title}" — ${a.detail.reason}`,
-  'staff.add': (a) => `menambah nomor crew ${a.detail.phone}${a.detail.name ? ` (${a.detail.name})` : ''}`, 'staff.remove': (a) => `menghapus nomor crew ${a.detail.phone}`,
-  'user.create': (a) => `membuat akun ${a.detail.name} (${a.detail.role})`, 'user.update': (a) => `mengubah akun ${a.targetName} (${a.detail.role})${a.detail.pinReset ? ', PIN direset' : ''}`,
-  'user.reset_pin': (a) => `mereset PIN ${a.detail.name}`, 'user.change_own_pin': () => 'mengganti PIN sendiri', 'user.toggle_active': (a) => `mengaktifkan/menonaktifkan akun ${a.targetName}`,
-  'settings.set_official': (a) => 'menetapkan program resmi baru' + (a.detail?.program ? `: ${a.detail.program}` : ''),
-  'settings.restore_program': (a) => 'mengembalikan pengaturan ke program resmi' + (a.detail?.changes?.length ? ': ' + a.detail.changes.map((c) => `${c.label} ${fmtVal(c.from)} → ${fmtVal(c.to)}`).join(', ') : ''),
-  'data.wipe_test': (a) => `menghapus data uji: ${a.detail.members} member, ${a.detail.stamps} stamp, ${a.detail.vouchers} voucher`,
-  'seed': () => 'mengisi outlet contoh', 'member.self_delete': () => 'menghapus akunnya sendiri dari halaman customer',
-  'export.members': (a) => `mengekspor ${a.detail?.baris ?? ''} member (CSV, ${a.detail?.nomorLengkap ? 'NOMOR LENGKAP' : 'nomor disamarkan'})`, 'export.stamps': () => 'mengekspor stamp (CSV)', 'export.feedback': () => 'mengekspor rating (CSV)', 'export.vouchers': () => 'mengekspor voucher (CSV)',
-}
-const fmtVal = (v) => (typeof v === 'boolean' ? (v ? 'aktif' : 'nonaktif') : typeof v === 'number' && v >= 1000 ? fmtRp(v) : v === null || v === undefined || v === '' ? '(kosong)' : String(v))
-function describeAudit(a) {
-  if (a.action === 'settings.update') {
-    const ch = a.detail?.changes
-    if (!ch) return 'mengubah pengaturan'
-    if (ch.length === 0) return 'menyimpan pengaturan tanpa perubahan'
-    return 'mengubah ' + ch.map((c) => `${c.label} ${fmtVal(c.from)} → ${fmtVal(c.to)}`).join(', ')
-  }
-  const f = ACTION_TEXT[a.action]
-  try { return f ? f(a) : `${a.action}${a.targetName ? ` ${a.targetName}` : ''}` } catch { return a.action }
-}
+import { describeAudit } from './audit.js'
 
 const NUM = ['stampsPerReward', 'rewardValueRp', 'maxStampsPerOutletPerDay', 'maxStampsPerDay', 'minMinutesBetweenStamps', 'geofenceM', 'noLocationStampsPer7d', 'retentionInactiveMonths', 'rewardVoucherValidDays', 'redeemCountdownSec', 'rewardRedeemAfterDays', 'maxRedemptionsPerOutletPerDay']
 
@@ -54,7 +24,7 @@ export default function Settings({ ctx }) {
     if (!ctx.privileged) { setS({ rewardTiers: [], joinGift: {} }); return }
     adminApi('/api/admin/settings').then(fromServer).catch((e) => ctx.notify(e.message))
     adminApi('/api/admin/users').then(setUsers).catch(() => {})
-    adminApi('/api/admin/audit').then(setAudit).catch(() => {})
+    adminApi('/api/admin/audit?limit=5').then(setAudit).catch(() => {})
   }
   useEffect(() => { load() }, [])
 
@@ -260,7 +230,7 @@ export default function Settings({ ctx }) {
       )}
 
       <div className="card">
-        <div className="font-extrabold mb-2">Audit log (200 terakhir)</div>
+        <div className="flex items-center justify-between gap-2 mb-2"><div className="font-extrabold">Perubahan terakhir</div><Link className="text-sm font-bold text-deep underline" to="/admin/riwayat">Lihat semua di Riwayat ›</Link></div>
         <Table cols={[{ key: 'at', label: 'Waktu (WIB)', render: (a) => fmtTanggal(a.at, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }, { key: 'who', label: 'Siapa' }, { key: 'text', label: 'Apa yang terjadi', render: describeAudit }]} rows={audit} empty="Belum ada aktivitas." />
       </div>
 

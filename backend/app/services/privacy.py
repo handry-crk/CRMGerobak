@@ -55,4 +55,6 @@ async def run_retention(db: AsyncIOMotorDatabase, settings: dict) -> dict:
     r1 = await db.erased_phones.delete_many({"blocked": {"$ne": True}, "at": {"$lt": iso(now - timedelta(days=ERASED_KEEP_DAYS))}})
     r2 = await db.erased_phones.delete_many({"blocked": True, "at": {"$lt": iso(now - timedelta(days=ERASED_BLOCKED_KEEP_DAYS))}})
     out["tracesPurged"] = r1.deleted_count + r2.deleted_count
+    from ..routers.riwayat import purge_activity
+    out["activityPurged"] = await purge_activity(db)
     return out

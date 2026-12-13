@@ -76,9 +76,21 @@ async def login(body: LoginIn, request: Request, db: AsyncIOMotorDatabase = Depe
     ip = client_ip(request)
     enforce_rate(f"login:{ip}", 10, 60)        # tebak-tebakan PIN dari satu IP
     enforce_rate(f"loginh:{ip}", 60, 3600)
+    from .riwayat import log_activity
     try:
-        return await admin_login(db, body.name.strip(), body.pin.strip())
+        res = await admin_login(db, body.name.strip(), body.pin.strip())
+        u = await db.admin_users.find_one({"_id": res["user"]["id"]})
+        await log_activity(db, request, "login", u)
+        return res
     except HTTPException as e:
+        msg = (e.detail or {}).get("message", "") if isinstance(e.detail, dict) else ""
+        reason = "akun terkunci" if (e.detail or {}).get("code") == "locked" else ("PIN salah" if msg.startswith("PIN salah") else "email/nama tidak dikenali")
+        known = None
+        if reason != "email/nama tidak dikenali":
+            import re as _re
+            rx = {"$regex": f"^{_re.escape(body.name.strip())}$", "$options": "i"}
+            known = await db.admin_users.find_one({"$or": [{"email": rx}, {"name": rx}]})
+        await log_activity(db, request, "login_failed", known, name=body.name.strip(), detail=reason)
         # Jejak keamanan: login gagal dicatat dengan IP (tanpa PIN) agar percobaan tebak-tebakan terlihat di log
         import logging
         logging.getLogger("security").warning("login gagal status=%s nama=%r ip=%s xff_hops=%d", e.status_code, body.name.strip()[:40], ip,
@@ -90,28 +102,14 @@ async def login(body: LoginIn, request: Request, db: AsyncIOMotorDatabase = Depe
 async def logout(request: Request, user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     token = (request.headers.get("authorization") or "").split(" ", 1)[-1].strip()
     await db.admin_sessions.delete_one({"token": token})
+    from .riwayat import log_activity
+    await log_activity(db, request, "logout", user)
     return {"ok": True}
 
 
 @router.get("/me")
 async def me(user: dict = Depends(current_admin)):
     return admin_public(user)
-
-
-@router.get("/updates")
-async def updates(user: dict = Depends(current_admin)):
-    """Riwayat pembaruan sistem + mana yang belum dibaca admin ini."""
-    from ..changelog import CHANGELOG, LATEST_ID
-    seen = int(user.get("updatesSeen") or 0)
-    return {"latest": LATEST_ID, "seen": seen, "unread": sum(1 for e in CHANGELOG if e["id"] > seen),
-            "items": [{**e, "isNew": e["id"] > seen} for e in CHANGELOG]}
-
-
-@router.post("/updates/seen")
-async def updates_seen(user: dict = Depends(current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    from ..changelog import LATEST_ID
-    await db.admin_users.update_one({"_id": user["_id"]}, {"$set": {"updatesSeen": LATEST_ID}})
-    return {"ok": True, "seen": LATEST_ID}
 
 
 @router.get("/meta")
@@ -897,6 +895,8 @@ async def change_my_pin(body: ChangePinIn, request: Request, user: dict = Depend
     keep = (request.headers.get("authorization") or "").split(" ", 1)[-1].strip()
     await db.admin_sessions.delete_many({"userId": user["_id"], "token": {"$ne": keep}})
     await audit(db, user, "user.change_own_pin", user["_id"])
+    from .riwayat import log_activity
+    await log_activity(db, request, "pin_change", user)
     return {"ok": True}
 
 
@@ -911,18 +911,6 @@ async def toggle_user(user_id: str, user: dict = Depends(MGR), db: AsyncIOMotorD
     await db.admin_sessions.delete_many({"userId": user_id})
     await audit(db, user, "user.toggle_active", user_id)
     return admin_public(await db.admin_users.find_one({"_id": user_id}))
-
-
-@router.get("/audit")
-async def audit_list(user: dict = Depends(PRIV), db: AsyncIOMotorDatabase = Depends(get_db)):
-    rows = [{**a, "id": a.pop("_id")} async for a in db.audit_log.find({}).sort("at", -1).limit(200)]
-    outlets = {o["_id"]: f'{o["code"]} {o["name"]}' async for o in db.outlets.find({}, {"code": 1, "name": 1})}
-    members = {m["_id"]: (m.get("name") or m.get("phone")) async for m in db.members.find({}, {"name": 1, "phone": 1})}
-    users = {u["_id"]: u["name"] async for u in db.admin_users.find({}, {"name": 1})}
-    for r in rows:
-        t = r.get("target")
-        r["targetName"] = outlets.get(t) or members.get(t) or users.get(t) or (r.get("detail") or {}).get("name") or (r.get("detail") or {}).get("code") or t
-    return rows
 
 
 # ---------- Job & export ----------

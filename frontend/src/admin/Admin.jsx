@@ -1,6 +1,5 @@
-import { fmtTanggal } from '../api.js'
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import { adminApi, getAdmin, setAdmin } from './adminApi.js'
 import Ringkasan from './Ringkasan.jsx'
@@ -43,9 +42,11 @@ function Login({ onLogin }) {
 }
 
 import Panduan from './Panduan.jsx'
+import YangBaru, { UpdateItem } from './YangBaru.jsx'
+import Riwayat from './Riwayat.jsx'
 
 const NAV = [
-  ['', 'Ringkasan'], ['direksi', 'Report Direksi'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'], ['panduan', 'Panduan'],
+  ['', 'Ringkasan'], ['direksi', 'Report Direksi'], ['outlet', 'Outlet & QR'], ['member', 'Member'], ['voucher', 'Voucher'], ['rating', 'Rating'], ['antifraud', 'Anti-fraud'], ['pengaturan', 'Pengaturan'], ['riwayat', 'Riwayat'], ['panduan', 'Panduan'],
 ]
 
 export default function Admin() {
@@ -66,21 +67,36 @@ export default function Admin() {
     const el = navRef.current?.querySelector('[aria-current="page"]')
     el?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [loc.pathname, user?.id])
-  const [upd, setUpd] = useState(null)       // riwayat pembaruan sistem
+  const navigate = useNavigate()
+  const [upd, setUpd] = useState(null)       // Yang baru: pembaruan sistem + pengumuman
   const [showUpd, setShowUpd] = useState(false)
+  const loadUpd = (withPopup) => adminApi('/api/admin/updates').then((u) => { setUpd(u); if (withPopup && u.popup) setShowUpd(true) }).catch(() => {})
+  // Log aktivitas: halaman yang dibuka (server mencatat sekali per 30 menit per halaman)
+  useEffect(() => {
+    if (user) adminApi('/api/admin/activity/page', { method: 'POST', body: { path: loc.pathname } }).catch(() => {})
+  }, [loc.pathname, user?.id])
 
   useEffect(() => {
     if (!user) return
     adminApi('/api/admin/me').then(setUser).catch(() => { setAdmin(null); setUser(null) })
     adminApi('/api/admin/meta').then((m) => setMeta({ ...FALLBACK_META, ...m })).catch(() => {})
-    adminApi('/api/admin/updates').then(setUpd).catch(() => {})
+    loadUpd(true)
   }, [user?.id])
 
   function notify(msg) { setToast(msg); setTimeout(() => setToast(''), 2500) }
 
-  function closeUpdates() {
+  // Pop-up: "Sudah dibaca" menandai semua; "Ingatkan saat masuk berikutnya" (juga Esc/klik di luar) menunda ke sesi berikutnya
+  function markAllRead() {
     setShowUpd(false)
-    if (upd?.unread) adminApi('/api/admin/updates/seen', { method: 'POST' }).then(() => setUpd((u) => ({ ...u, unread: 0, items: u.items.map((i) => ({ ...i, isNew: false })) }))).catch(() => {})
+    adminApi('/api/admin/updates/seen', { method: 'POST' }).then(() => loadUpd(false)).catch(() => {})
+  }
+  function snoozeUpdates() {
+    setShowUpd(false)
+    adminApi('/api/admin/updates/snooze', { method: 'POST' }).catch(() => {})
+  }
+  function openUpdate(x) {
+    setShowUpd(false)
+    adminApi('/api/admin/updates/seen', { method: 'POST', body: { keys: [x.key] } }).then(() => adminApi('/api/admin/updates/snooze', { method: 'POST' })).then(() => loadUpd(false)).catch(() => {})
   }
 
   if (!user) return <Login onLogin={setUser} />
@@ -93,7 +109,7 @@ export default function Admin() {
   const isOn = (p) => here === (p ? `/admin/${p}` : '/admin')
   const actions = (
     <>
-          <button className="hbtn" onClick={() => setShowUpd(true)} aria-label={`Pembaruan sistem${upd?.unread ? `, ${upd.unread} baru` : ''}`}><Icon name="bell" className="mr-1.5" />Pembaruan{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
+          <button className="hbtn" onClick={() => navigate('/admin/yang-baru')} aria-label={`Yang baru${upd?.unread ? `, ${upd.unread} belum dibaca` : ''}`}><Icon name="bell" className="mr-1.5" />Yang baru{upd?.unread ? <span className="ml-1 bg-white text-brand rounded-full px-1.5 font-extrabold">{upd.unread}</span> : null}</button>
           <a className="hbtn" href="/demo/s/baru" aria-label="Lihat sebagai customer" title="Lihat tampilan HP customer dengan data dummy — tidak ada yang tersimpan"><Icon name="eye" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>customer</a>
           {privileged && <a className="hbtn" href="/demo/crew" aria-label="Lihat sebagai crew" title="Simulasi dari balik gerobak: layar HP customer yang dilihat crew dan tindakan yang benar"><Icon name="cart" className="mr-1.5" /><span className="hidden sm:inline mx-1">Lihat sebagai </span>crew</a>}
     </>
@@ -114,7 +130,7 @@ export default function Admin() {
         {narrow && <div className="max-w-6xl mx-auto px-3 pb-2 flex items-center gap-2 text-xs font-bold overflow-x-auto no-scrollbar">{actions}</div>}
         <div className="relative max-w-6xl mx-auto">
           <nav ref={navRef} className="px-2 flex gap-1 overflow-x-auto no-scrollbar" aria-label="Menu dashboard">
-            {NAV.filter(([p]) => p !== 'direksi' || user.role === 'Manager').map(([p, label]) => (
+            {NAV.filter(([p]) => (p !== 'direksi' || user.role === 'Manager') && (p !== 'riwayat' || privileged)).map(([p, label]) => (
               <NavLink key={p} to={p ? `/admin/${p}` : '/admin'} aria-current={isOn(p) ? 'page' : undefined} className={`whitespace-nowrap px-3 py-2.5 text-sm font-bold rounded-t-lg ${isOn(p) ? 'bg-white text-brand' : 'text-white'}`}>{label}</NavLink>
             ))}
             <span className="shrink-0 w-6 md:hidden" aria-hidden />
@@ -123,11 +139,6 @@ export default function Admin() {
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-brand to-transparent md:hidden flex items-center justify-end pr-1 text-white/90 text-lg" aria-hidden>›</div>
         </div>
       </header>
-      {upd?.unread > 0 && !showUpd && (
-        <button className="block w-full bg-charcoal text-white text-sm text-center py-2 px-3" onClick={() => setShowUpd(true)}>
-          <Icon name="bell" className="mr-1.5 -mt-0.5" /><b>{upd.unread} pembaruan sistem baru</b>: {upd.items[0].title}. <u>Lihat</u>
-        </button>
-      )}
       {user.mustChangePin && <div className="bg-tint text-deep text-sm font-bold text-center py-2">PIN kamu masih PIN sementara — ganti di Pengaturan → Ganti PIN saya.</div>}
       <main className="max-w-6xl mx-auto p-4">
         <Routes>
@@ -140,20 +151,25 @@ export default function Admin() {
           <Route path="antifraud" element={<AntiFraud ctx={ctx} />} />
           <Route path="pengaturan" element={<Settings ctx={ctx} />} />
           <Route path="panduan" element={<Panduan ctx={ctx} />} />
+          <Route path="yang-baru" element={<YangBaru ctx={ctx} onChange={() => loadUpd(false)} />} />
+          {privileged && <Route path="riwayat" element={<Riwayat ctx={ctx} />} />}
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
       {showUpd && upd && (
-        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={closeUpdates}>
-          <div className="card w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4" role="dialog" aria-modal="true" aria-label="Pembaruan sistem" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between"><div className="font-extrabold text-lg">Pembaruan sistem</div><button className="btn-ghost min-h-[40px]" onClick={closeUpdates}>Tutup</button></div>
-            {upd.items.map((e) => (
-              <div key={e.id} className={`border-l-4 pl-3 ${e.isNew ? 'border-brand' : 'border-line'}`}>
-                <div className="text-xs text-charcoal/70">{fmtTanggal(e.date)}{e.isNew && <span className="ml-2 font-bold text-brand uppercase">Baru</span>}</div>
-                <div className="font-bold">{e.title}</div>
-                <ul className="list-disc pl-5 text-sm text-charcoal/80 mt-1 space-y-0.5">{e.items.map((i) => <li key={i}>{i}</li>)}</ul>
-              </div>
-            ))}
+        <div data-modal className="fixed inset-0 bg-black/40 z-40 grid place-items-center p-4" onClick={snoozeUpdates}>
+          <div className="card w-full max-w-lg max-h-[85vh] flex flex-col gap-3" role="dialog" aria-modal="true" aria-labelledby="updTitle" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <div id="updTitle" className="font-extrabold text-lg">Yang baru di dashboard</div>
+              <div className="text-sm text-charcoal/70">{upd.unread} hal baru sejak terakhir kamu baca.</div>
+            </div>
+            <div className="overflow-y-auto space-y-4 -mx-1 px-1">
+              {upd.items.filter((x) => x.isNew).map((x) => <UpdateItem key={x.key} x={x} onOpen={openUpdate} />)}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-1 border-t border-line">
+              <button className="btn-ghost min-h-[44px]" onClick={snoozeUpdates}>Ingatkan saat masuk berikutnya</button>
+              <button className="btn-primary min-h-[44px]" onClick={markAllRead}>Sudah dibaca</button>
+            </div>
           </div>
         </div>
       )}

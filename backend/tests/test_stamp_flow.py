@@ -465,6 +465,6 @@ async def test_role_viewer_dihapus_dan_notifikasi_pembaruan(client, admin):
     assert (await client.post("/api/admin/login", json={"name": "Lama", "pin": "7412"})).status_code in (401, 403)
     # notifikasi pembaruan: belum dibaca → dibaca
     u = (await client.get("/api/admin/updates", headers=admin)).json()
-    assert u["unread"] == len(u["items"]) >= 1 and u["latest"] == LATEST_ID and u["items"][0]["isNew"]
+    assert u["unread"] == 5 and u["items"][0]["isNew"] and u["items"][0]["key"] == f"c{LATEST_ID}"
     await client.post("/api/admin/updates/seen", headers=admin)
     assert (await client.get("/api/admin/updates", headers=admin)).json()["unread"] == 0
