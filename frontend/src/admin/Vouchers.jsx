@@ -3,7 +3,7 @@ import { fmtRp } from '../api.js'
 import { adminApi, daysAgo, downloadWithAuth, today } from './adminApi.js'
 import { DateField, Field, Table, tgl, RpInput } from './ui.jsx'
 
-const TYPE_LABEL = { balik_lagi: 'Balik Lagi (member baru)', stamp_reward: 'Reward stamp penuh', campaign: 'Campaign / manual', welcome: 'Sambutan' }
+const TYPE_LABEL = { gabung: 'Hadiah gabung (scan pertama)', balik_lagi: 'Balik Lagi (kunjungan kedua)', stamp_reward: 'Reward stamp penuh', campaign: 'Campaign / manual', welcome: 'Sambutan' }
 const EMPTY = { code: '', title: '', valueRp: 3000, minSpendRp: 15000, validFrom: today(), validTo: daysAgo(-14), segment: 'semua', area: '', minVisits: 3, maxIssue: '', phones: '' }
 
 export default function Vouchers({ ctx }) {

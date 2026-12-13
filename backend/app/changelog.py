@@ -2,6 +2,11 @@
 Admin melihat notifikasi di dashboard untuk entri dengan id lebih besar dari yang terakhir ia baca."""
 
 CHANGELOG: list[dict] = [
+    {"id": 21, "date": "2026-12-14", "title": "Hadiah gabung: langsung dapat hadiah saat scan pertama", "items": [
+        "Customer baru langsung dapat potongan atau gratis produk begitu stamp pertamanya masuk; bisa ditukar hari itu di gerobak tempat gabung. Atur di Pengaturan → Hadiah gabung.",
+        "Pengaman: satu per HP, nomor crew tidak dapat, kuota tukar per gerobak per hari. Anti-fraud menampilkan member baru, hadiah gabung ditukar, dan rasio member baru per transaksi.",
+        "Form gabung, Panduan Crew, dan simulasi crew ikut diperbarui. Voucher Balik Lagi tetap ada untuk kunjungan kedua.",
+    ]},
     {"id": 20, "date": "2026-12-14", "title": "Teks di halaman customer dirapikan", "items": [
         "Petunjuk tukar voucher diperbaiki: tekan Tukar di depan crew, lalu tunjukkan layar merahnya.",
         "Pesan error lebih jelas dan seragam (judul mengikuti masalahnya, selalu ada langkah berikutnya); istilah 'gabung' dan 'WhatsApp' dipakai di semua tempat.",

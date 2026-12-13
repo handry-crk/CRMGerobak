@@ -23,6 +23,8 @@ export default function PanduanCrew() {
   const reward = p?.rewardTitle || 'Cimol Bojot kecil gratis'
   const w = p?.welcomeVoucher
   const tiers = p?.rewardTiers?.length ? p.rewardTiers : [{ stamps: per, title: reward, options: [] }]
+  const jg = p?.joinGift
+  const offer = jg ? (jg.kind === 'product' ? jg.title : `potongan Rp${fmtRp(jg.valueRp)}`) : null
   const ladder = tiers.map((t) => `${t.stamps} stamp = ${t.title}`).join(', ')
   const sec = p?.redeemCountdownSec || 180
   return (
@@ -36,8 +38,8 @@ export default function PanduanCrew() {
 
         <section className="space-y-4">
           <h2 className="font-extrabold text-lg">Saat customer beli</h2>
-          <Step n="1" title="Ajak scan sambil menyiapkan pesanan">“Kak, scan QR ini ya, {tiers[0].stamps} stamp udah dapet {tiers[0].title}.” Cukup sekali, jangan memaksa.</Step>
-          <Step n="2" title="Customer scan sendiri">Kamera HP diarahkan ke stiker QR. Customer baru isi nama panggilan dan nomor WhatsApp, sekitar 10 detik. Customer lama langsung dapat stamp.</Step>
+          <Step n="1" title={jg ? 'Ajak scan sebelum bayar' : 'Ajak scan sambil menyiapkan pesanan'}>{jg ? <>“Kak, scan QR ini ya, langsung dapet {offer} buat belanja sekarang.” Cukup sekali, jangan memaksa.</> : <>“Kak, scan QR ini ya, {tiers[0].stamps} stamp udah dapet {tiers[0].title}.” Cukup sekali, jangan memaksa.</>}</Step>
+          <Step n="2" title="Customer scan sendiri">Kamera HP diarahkan ke stiker QR. Customer baru isi nama panggilan dan nomor WhatsApp, sekitar 10 detik{jg ? `, lalu langsung dapat hadiah gabung (${offer}) di layarnya` : ''}. Customer lama langsung dapat stamp.</Step>
           <Step n="3" title="Lanjut melayani seperti biasa">Tidak ada yang perlu crew cek untuk stamp. Antrean jangan sampai tertahan.</Step>
         </section>
 
@@ -64,6 +66,7 @@ export default function PanduanCrew() {
         <section>
           <h2 className="font-extrabold text-lg">Voucher yang ada</h2>
           <div className="card mt-2 text-sm space-y-2">
+            {jg && <div><b>Hadiah gabung ({jg.kind === 'product' ? jg.title : `potongan Rp${fmtRp(jg.valueRp)}`})</b>: untuk customer yang baru pertama gabung.{jg.kind !== 'product' && jg.minSpendRp > 0 ? ` Min. belanja Rp${fmtRp(jg.minSpendRp)}.` : ''} Hanya hari itu dan hanya di gerobak tempat gabung; ditukar sebelum bayar.</div>}
             {tiers.map((t) => <div key={t.stamps}><b>{t.title}</b>: di stamp ke-{t.stamps}.{t.options?.length ? ` Customer memilih satu di HP-nya (${t.options.join(', ')}); pilihannya tertulis di baris “Crew: …”.` : ''}</div>)}
             {p?.rewardRedeemAfterDays > 0 && <div>Hadiah stamp baru bisa ditukar {p.rewardRedeemAfterDays === 1 ? 'besok harinya' : `${p.rewardRedeemAfterDays} hari kemudian`}, bukan di hari stamp-nya masuk.</div>}
             {w?.enabled && <div><b>Balik Lagi ({w.title})</b>: untuk member baru, potongan Rp{fmtRp(w.valueRp)}{w.minSpendRp > 0 ? ` dengan belanja minimal Rp${fmtRp(w.minSpendRp)}` : ''}. Aktif {w.startAfterDays} hari setelah daftar, berlaku {w.validDays} hari.</div>}
@@ -87,6 +90,8 @@ export default function PanduanCrew() {
 
         <section className="space-y-2">
           <h2 className="font-extrabold text-lg">Kalau customer bertanya</h2>
+          {jg && <QA q="Customer baru tapi hadiah gabung nggak muncul">Hadiah gabung hanya untuk nomor yang baru pertama gabung, satu per HP. Nomor yang pernah gabung, nomor crew, atau HP yang sudah pernah dipakai gabung tidak dapat lagi. Stamp tetap masuk. Jangan memberi potongan tanpa layar merah.</QA>}
+          {jg && <QA q="“Hadiah gabung di gerobak ini hari ini sudah habis”">Kuota hadiah gabung gerobak ini untuk hari ini sudah terpakai. Stamp customer tetap masuk. Laporkan ke Ops kalau ini sering terjadi.</QA>}
           <QA q="“Stamp hari ini udah masuk”">Satu stamp per gerobak per hari. Besok bisa lagi.</QA>
           <QA q="“Stamp cuma bisa diambil di gerobak” padahal sedang di gerobak">Minta customer tekan <b>Cek lokasi lagi</b> dan izinkan lokasi di HP-nya. Kalau banyak customer mengalaminya di hari yang sama, laporkan ke Ops: mungkin titik lokasi gerobak di sistem perlu diperbarui.</QA>
           <QA q="Diminta “izinkan lokasi”">Lokasi hanya dipakai untuk memastikan customer sedang di gerobak. Tekan <b>Izinkan lokasi &amp; ambil stamp</b>, lalu pilih Izinkan.</QA>

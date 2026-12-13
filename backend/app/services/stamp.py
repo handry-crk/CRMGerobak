@@ -9,7 +9,7 @@ from ..utils import (
     add_days, day_str, haversine_m, hour_wib, iso, mask_phone, new_id, new_token, normalize_phone, now_utc,
     parse_iso, today_wib,
 )
-from .voucher import create_reward_voucher, create_welcome_voucher, member_vouchers
+from .voucher import create_join_gift, create_reward_voucher, create_welcome_voucher, member_vouchers, voucher_public
 
 
 class StampError(Exception):
@@ -55,6 +55,14 @@ def reward_tiers_of(settings: dict) -> list[dict]:
     return reward_tiers(settings)
 
 
+def join_gift_public(settings: dict) -> dict | None:
+    from ..db import join_gift_label
+    jg = settings.get("joinGift") or {}
+    if not jg.get("enabled"):
+        return None
+    return {"kind": jg.get("kind"), "title": jg.get("title"), "valueRp": jg.get("valueRp"), "minSpendRp": jg.get("minSpendRp"), "label": join_gift_label(jg)}
+
+
 def outlet_public(o: dict, settings: dict) -> dict:
     return {
         "id": o["_id"],
@@ -70,6 +78,7 @@ def outlet_public(o: dict, settings: dict) -> dict:
         "feedbackPrompt": settings.get("feedbackPrompt", True),
         "redeemCountdownSec": settings.get("redeemCountdownSec", 180),
         "welcomeVoucher": settings["welcomeVoucher"],
+        "joinGift": join_gift_public(settings),
         "locationCheck": settings.get("geofenceMode", "tolak") == "tolak" and o.get("lat") is not None and o.get("lng") is not None,
     }
 
@@ -135,6 +144,7 @@ async def find_or_create_member(
         "lastOutletId": None,
         "deviceTokens": [],
         "blocked": bool(trace and trace.get("blocked")),
+        "welcomeBlocked": bool(trace),  # pernah hapus akun ≤90 hari: tanpa hadiah gabung & voucher sambutan
         "createdAt": iso(now),
     }
     try:
@@ -367,8 +377,10 @@ async def process_stamp(
         update.pop("$set")
     if update:
         await db.members.update_one({"_id": member["_id"]}, update)
+    # Hadiah gabung: hanya bila stamp pertama benar-benar masuk (di gerobak)
+    join_gift = await create_join_gift(db, member, outlet, settings, token) if (granted and is_new) else None
     fresh = await db.members.find_one({"_id": member["_id"]})
-    return await build_response(db, settings, outlet, fresh, stamp, is_new, welcome, token, reward, tier_hit)
+    return await build_response(db, settings, outlet, fresh, stamp, is_new, welcome, token, reward, tier_hit, join_gift)
 
 
 async def pending_review(db: AsyncIOMotorDatabase, member_id: str, exclude_stamp_id: str | None = None, days: int = 14) -> dict | None:
@@ -397,7 +409,7 @@ pending_taste = pending_review
 
 
 async def build_response(
-    db, settings, outlet, member, stamp, is_new, welcome, device_token, reward=None, tier_hit=None
+    db, settings, outlet, member, stamp, is_new, welcome, device_token, reward=None, tier_hit=None, join_gift=None
 ) -> dict:
     from ..db import reward_tiers
     tiers = reward_tiers(settings)
@@ -417,6 +429,8 @@ async def build_response(
                 headline = f"Stamp ke-{active} masuk! Kakak dapet {reward['title']}."
             if reward.get("status") == "scheduled":
                 headline += " Bisa ditukar mulai besok ya."
+        elif is_new and join_gift:
+            headline = "Stamp pertama masuk! Ini hadiah gabung buat Kakak."
         elif is_new:
             headline = "Stamp pertama dapet, Kak! Makasih udah gabung."
         else:
@@ -448,6 +462,7 @@ async def build_response(
         "outlet": outlet_public(outlet, settings),
         "vouchers": vouchers,
         "welcomeVoucher": next((v for v in vouchers if v["type"] == "balik_lagi"), None) if is_new else None,
+        "joinGift": voucher_public(join_gift) if join_gift else None,
         "askProfile": ask_profile,
         "askFeedback": bool(settings.get("feedbackPrompt", True)) and stamp["granted"] and not member.get("isStaff"),
         "feedbackRequired": bool(settings.get("feedbackRequired", True)) and stamp["granted"] and not member.get("isStaff"),

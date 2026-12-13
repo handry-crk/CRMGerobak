@@ -41,7 +41,7 @@ export default function Settings({ ctx }) {
   const [s, setS] = useState(null)
   const [base, setBase] = useState('')   // salinan pengaturan terakhir dari server
   // Pilihan menu diedit sebagai teks berkoma; server menerima teks maupun daftar
-  const fromServer = (raw) => { const v = { ...raw, rewardTiers: (raw.rewardTiers || []).map((t) => ({ ...t, options: (t.options || []).join(', ') })) }; setS(v); setBase(JSON.stringify(v)) }
+  const fromServer = (raw) => { const v = { ...raw, joinGift: { ...(raw.joinGift || {}), options: (raw.joinGift?.options || []).join(', ') }, rewardTiers: (raw.rewardTiers || []).map((t) => ({ ...t, options: (t.options || []).join(', ') })) }; setS(v); setBase(JSON.stringify(v)) }
   const [users, setUsers] = useState([])
   const [u, setU] = useState(null)
   const [audit, setAudit] = useState([])
@@ -51,7 +51,7 @@ export default function Settings({ ctx }) {
   const [myPin, setMyPin] = useState({ oldPin: '', newPin: '' })
 
   const load = () => {
-    if (!ctx.privileged) { setS({ rewardTiers: [] }); return }
+    if (!ctx.privileged) { setS({ rewardTiers: [], joinGift: {} }); return }
     adminApi('/api/admin/settings').then(fromServer).catch((e) => ctx.notify(e.message))
     adminApi('/api/admin/users').then(setUsers).catch(() => {})
     adminApi('/api/admin/audit').then(setAudit).catch(() => {})
@@ -62,6 +62,7 @@ export default function Settings({ ctx }) {
     e.preventDefault()
     const body = { ...s }
     NUM.forEach((k) => (body[k] = Number(body[k])))
+    if (body.joinGift) body.joinGift = { ...body.joinGift, valueRp: Number(body.joinGift.valueRp || 0), minSpendRp: Number(body.joinGift.minSpendRp || 0), perOutletPerDay: Number(body.joinGift.perOutletPerDay || 0) }
     body.rewardTiers = s.rewardTiers.map((t) => ({ stamps: Number(t.stamps), title: t.title, options: t.options, valueRp: Number(t.valueRp || 0) }))
     body.welcomeVoucher = { ...s.welcomeVoucher, valueRp: Number(s.welcomeVoucher.valueRp), minSpendRp: Number(s.welcomeVoucher.minSpendRp), startAfterDays: Number(s.welcomeVoucher.startAfterDays), validDays: Number(s.welcomeVoucher.validDays) }
     try { fromServer(await adminApi('/api/admin/settings', { method: 'PUT', body })); ctx.notify('Pengaturan tersimpan'); load() } catch (e) { ctx.notify(e.message) }
@@ -114,6 +115,9 @@ export default function Settings({ ctx }) {
   const ro = !ctx.lead
   const dirty = !!base && JSON.stringify(s) !== base
   const set = (k) => (e) => setS({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const setJ = (k, v) => setS({ ...s, joinGift: { ...s.joinGift, [k]: v,
+    // Ganti bentuk: nama bawaan bentuk lama tidak ikut terbawa (mis. "Potongan gabung" sebagai nama produk)
+    ...(k === 'kind' && ['', 'Potongan gabung', 'Produk gratis'].includes(s.joinGift.title || '') ? { title: v === 'discount' ? 'Potongan gabung' : '' } : {}) } })
   const setTier = (i, k) => (e) => setS({ ...s, rewardTiers: s.rewardTiers.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)) })
   const setW = (k) => (e) => setS({ ...s, welcomeVoucher: { ...s.welcomeVoucher, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } })
 
@@ -154,7 +158,26 @@ export default function Settings({ ctx }) {
           <Field label="Reward ditukar setelah (hari)" hint="0 = hari yang sama."><input className="input" disabled={ro} value={s.rewardRedeemAfterDays} onChange={set('rewardRedeemAfterDays')} /></Field>
           <Field label="Kuota penukaran / gerobak / hari" hint="0 = tanpa batas."><input className="input" disabled={ro} value={s.maxRedemptionsPerOutletPerDay} onChange={set('maxRedemptionsPerOutletPerDay')} /></Field>
         </div>
-        <div className="font-extrabold pt-2">Voucher Balik Lagi (member baru)</div>
+        <div className="font-extrabold pt-2">Hadiah gabung (langsung saat scan pertama)</div>
+        <p className="text-xs text-charcoal/70">Terbit saat stamp pertama masuk di gerobak, dan hanya bisa ditukar hari itu di gerobak tempat gabung. Satu per HP; nomor crew tidak dapat.</p>
+        <div className="grid md:grid-cols-4 gap-3">
+          <label className="flex items-center gap-2 text-sm md:pt-6"><input type="checkbox" disabled={ro} checked={!!s.joinGift.enabled} onChange={(e) => setJ('enabled', e.target.checked)} /> Aktif</label>
+          <Field label="Bentuk hadiah"><select className="input" disabled={ro} value={s.joinGift.kind} onChange={(e) => setJ('kind', e.target.value)}><option value="discount">Potongan harga</option><option value="product">Gratis produk</option></select></Field>
+          <Field label={s.joinGift.kind === 'product' ? 'Nama produk' : 'Nama voucher'} hint={s.joinGift.kind === 'product' ? 'Tampil ke customer, mis. Es teh gratis.' : 'Tampil ke customer.'}><input className="input" disabled={ro} maxLength={60} value={s.joinGift.title || ''} onChange={(e) => setJ('title', e.target.value)} placeholder={s.joinGift.kind === 'product' ? 'Es teh gratis' : 'Potongan gabung'} /></Field>
+          <Field label="Kuota tukar / gerobak / hari" hint="0 = tanpa batas."><input className="input" inputMode="numeric" disabled={ro} value={s.joinGift.perOutletPerDay} onChange={(e) => setJ('perOutletPerDay', e.target.value)} /></Field>
+          {s.joinGift.kind === 'product' ? (
+            <>
+              <div className="md:col-span-2"><Field label="Pilihan menu (opsional)" hint="Pisahkan dengan koma, atau kosongkan."><input className="input" disabled={ro} value={s.joinGift.options} onChange={(e) => setJ('options', e.target.value)} placeholder="Manis, Tawar" /></Field></div>
+              <Field label="Nilai produk (Rp)" hint="Untuk perhitungan biaya."><RpInput disabled={ro} value={s.joinGift.valueRp} onChange={(v) => setJ('valueRp', v)} /></Field>
+            </>
+          ) : (
+            <>
+              <Field label="Nilai potongan (Rp)"><RpInput disabled={ro} value={s.joinGift.valueRp} onChange={(v) => setJ('valueRp', v)} /></Field>
+              <Field label="Min. belanja (Rp)" hint="0 = tanpa minimal."><RpInput disabled={ro} value={s.joinGift.minSpendRp} onChange={(v) => setJ('minSpendRp', v)} /></Field>
+            </>
+          )}
+        </div>
+        <div className="font-extrabold pt-2">Voucher Balik Lagi (kunjungan kedua)</div>
         <div className="grid md:grid-cols-5 gap-3">
           <label className="flex items-center gap-2 text-sm pt-6"><input type="checkbox" disabled={ro} checked={s.welcomeVoucher.enabled} onChange={setW('enabled')} /> Aktif</label>
           <Field label="Judul"><input className="input" disabled={ro} value={s.welcomeVoucher.title} onChange={setW('title')} /></Field>

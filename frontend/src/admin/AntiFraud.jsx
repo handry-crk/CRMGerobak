@@ -49,6 +49,7 @@ export default function AntiFraud({ ctx }) {
         <Tile label="Outlet-hari tidak cocok" value={rec.mismatch.length} />
         <Tile label="Belum dilaporkan Ops" value={rec.unreported} sub="Isi 'Hadiah keluar' di detail outlet" />
         <Tile label="Kuota penukaran tercapai" value={rec.alerts.filter((a) => a.type === 'redeem_quota').length} />
+        <Tile label="Kuota hadiah gabung tercapai" value={rec.alerts.filter((a) => a.type === 'join_quota').length} />
       </div>
 
       <div className="card">
@@ -56,7 +57,10 @@ export default function AntiFraud({ ctx }) {
         <Table
           cols={[
             { key: 'day', label: 'Tanggal', render: (r) => tgl(r.day) }, { key: 'outlet', label: 'Outlet' },
-            { key: 'redeemed', label: 'Voucher ditukar', align: 'right' },
+            { key: 'newMembers', label: 'Member baru', align: 'right' },
+            { key: 'newMemberPct', label: 'Member baru / transaksi', align: 'right', render: (r) => (r.newMemberPct == null ? '–' : <span className={r.newMemberPct >= 60 ? 'font-bold text-brand' : ''} title={r.newMemberPct >= 60 ? 'Tidak wajar: periksa apakah ada nomor karangan demi hadiah gabung' : ''}>{r.newMemberPct}%{r.newMemberPct >= 60 ? ' ⚠' : ''}</span>) },
+            { key: 'joinRedeemed', label: 'Hadiah gabung ditukar', align: 'right' },
+            { key: 'redeemed', label: 'Hadiah ditukar', align: 'right' },
             { key: 'rewardsGiven', label: 'Hadiah keluar (Ops)', align: 'right', render: (r) => r.rewardsGiven ?? '–' },
             { key: 'diff', label: 'Selisih', align: 'right', render: (r) => (r.diff === null ? '–' : (r.diff > 0 ? '+' : '') + r.diff) },
             { key: 'status', label: 'Status', render: (r) => <span className={r.status === 'cocok' ? 'text-okgreen' : r.status === 'belum_lapor' ? 'text-charcoal/70' : 'text-brand font-bold'}>{STATUS[r.status]}</span> },

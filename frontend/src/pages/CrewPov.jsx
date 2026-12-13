@@ -74,8 +74,15 @@ export default function CrewPov() {
     return [
       { key: 'reward', label: 'Hadiah sah', say: 'Customer menunjukkan layar ini setelah menekan Tukar.', kind: 'green', title: reward, instruction: `Berikan ${reward}`, outlet: here, code: 'KRMT',
         answer: GIVE, options: [GIVE, REFUSE, NOTHING], why: 'Layar merah, nama gerobak benar, jam berjalan dan hitungan mundur bergerak. Berikan hadiahnya, lalu catat satu turus “hadiah keluar”.' },
-      { key: 'potongan', label: 'Potongan harga', say: `Customer belanja Rp18.000 dan menunjukkan layar ini sebelum bayar.`, kind: 'green', title: `Voucher Balik Lagi: ${w.title || 'Potongan 3.000'}`, instruction: cut, outlet: here, code: 'BWPL',
-        answer: GIVE, options: [GIVE, REFUSE, ASK], why: `Layar sah dan belanjanya memenuhi syarat. Potong Rp${fmtRp(w.valueRp || 3000)} dari total. Bila belanja di bawah minimal, jelaskan syaratnya; voucher yang sudah ditekan Tukar tidak bisa diulang.` },
+      (() => {
+        // Situasi potongan: pakai hadiah gabung bila aktif (paling sering ditemui crew), selain itu Balik Lagi
+        const g = s.joinGift?.enabled && s.joinGift.kind !== 'product' ? s.joinGift : null
+        const v = g || w
+        const vCut = v.minSpendRp > 0 ? `Kurangi total belanja Rp${fmtRp(v.valueRp)} (min. belanja Rp${fmtRp(v.minSpendRp)})` : `Berikan ${v.title}`
+        return { key: 'potongan', label: g ? 'Hadiah gabung' : 'Potongan harga', say: g ? 'Customer baru saja gabung, belanja Rp18.000, dan menunjukkan layar ini sebelum bayar.' : 'Customer belanja Rp18.000 dan menunjukkan layar ini sebelum bayar.',
+          kind: 'green', title: g ? (g.title || 'Potongan gabung') : 'Potongan Balik Lagi', instruction: vCut, outlet: here, code: 'BWPL',
+          answer: GIVE, options: [GIVE, REFUSE, ASK], why: `Layar sah dan belanjanya memenuhi syarat. Potong Rp${fmtRp(v.valueRp || 3000)} dari total.${g ? ' Hadiah gabung hanya berlaku di gerobak tempat customer gabung, hari itu juga.' : ''} Bila belanja di bawah minimal, jelaskan syaratnya; voucher yang sudah ditekan Tukar tidak bisa diulang.` }
+      })(),
       { key: 'screenshot', label: 'Tangkapan layar', say: 'Customer menunjukkan layar ini. Perhatikan jam dan hitungan mundurnya.', kind: 'green', frozen: true, title: reward, instruction: `Berikan ${reward}`, outlet: here, code: 'KRMT',
         answer: REFUSE, options: [GIVE, REFUSE, NOTHING], why: 'Jam berhenti, titik di samping jam tidak berkedip, dan hitungan mundur diam: ini foto layar, bukan penukaran asli. Tolak dengan sopan dan minta customer scan QR lalu menukar dari HP-nya sendiri.' },
       { key: 'abu', label: 'Sudah ditukar', say: 'Customer bilang “tadi belum dikasih” dan menunjukkan layar ini.', kind: 'gray', title: reward, instruction: `Berikan ${reward}`, outlet: here,

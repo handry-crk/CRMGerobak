@@ -28,6 +28,17 @@ DEFAULT_SETTINGS: dict = {
     "privacyController": "CRK Group, pengelola Cimol Bojot AA",
     "privacyContact": "",           # kontak permintaan data pribadi (WA/email), tampil di halaman Kebijakan Privasi
     "retentionInactiveMonths": 24,  # akun tanpa kunjungan selama ini dihapus otomatis (0 = tidak)
+    # Hadiah gabung: terbit di scan pertama dan langsung bisa ditukar, hari itu, di gerobak tempat gabung.
+    # kind "discount" = potongan nominal dengan minimal belanja; "product" = gratis produk (boleh dengan pilihan menu).
+    "joinGift": {
+        "enabled": True,
+        "kind": "discount",
+        "title": "Potongan gabung",
+        "valueRp": 3000,
+        "minSpendRp": 15000,
+        "options": [],
+        "perOutletPerDay": 20,   # kuota penukaran hadiah gabung per gerobak per hari (0 = tanpa batas)
+    },
     "welcomeVoucher": {
         "enabled": True,
         "title": "Potongan 3.000",
@@ -168,6 +179,7 @@ async def get_settings(db: AsyncIOMotorDatabase) -> dict:
     doc = await db.settings.find_one({"_id": "main"})
     merged = {**DEFAULT_SETTINGS, **(doc or {})}
     merged["welcomeVoucher"] = {**DEFAULT_SETTINGS["welcomeVoucher"], **(merged.get("welcomeVoucher") or {})}
+    merged["joinGift"] = {**DEFAULT_SETTINGS["joinGift"], **(merged.get("joinGift") or {})}
     # Tingkat terakhir menentukan panjang kartu & hadiah utama, supaya seluruh sistem membaca satu sumber
     tiers = reward_tiers(merged)
     merged["rewardTiers"] = tiers
@@ -246,6 +258,9 @@ async def bootstrap(db: AsyncIOMotorDatabase) -> None:
 
 # Program resmi (spec). Dipakai untuk peringatan bila pengaturan produksi menyimpang (mis. nilai uji internal tertinggal).
 SETTING_LABELS = {
+    "joinGift.enabled": "Hadiah gabung aktif", "joinGift.kind": "Hadiah gabung: bentuk", "joinGift.title": "Hadiah gabung: nama",
+    "joinGift.valueRp": "Hadiah gabung: nilai (Rp)", "joinGift.minSpendRp": "Hadiah gabung: min. belanja (Rp)",
+    "joinGift.options": "Hadiah gabung: pilihan menu", "joinGift.perOutletPerDay": "Hadiah gabung: kuota/gerobak/hari",
     "rewardTiers": "Tangga hadiah",
     "stampsPerReward": "Stamp per reward", "rewardTitle": "Judul reward", "rewardValueRp": "Nilai reward (Rp)",
     "rewardVoucherValidDays": "Masa berlaku voucher reward (hari)", "rewardRedeemAfterDays": "Reward bisa ditukar setelah (hari)",
@@ -261,13 +276,24 @@ SETTING_LABELS = {
 }
 
 
+def join_gift_label(jg: dict) -> str:
+    """Kalimat pendek hadiah gabung untuk customer & admin, mis. 'potongan Rp3.000 (min. belanja Rp15.000)'."""
+    from .utils import format_rp
+    if jg.get("kind") == "product":
+        opts = [o for o in (jg.get("options") or []) if o]
+        return (jg.get("title") or "produk gratis") + (f" (pilih: {', '.join(opts)})" if opts else "")
+    return f"potongan Rp{format_rp(jg.get('valueRp', 0))}" + (f" (min. belanja Rp{format_rp(jg.get('minSpendRp', 0))})" if jg.get("minSpendRp") else "")
+
+
 def program_status(settings: dict) -> dict:
     """Ringkasan satu kalimat dari program yang sedang aktif."""
     from .utils import format_rp
     wv = settings.get("welcomeVoucher", {})
+    jg = settings.get("joinGift", {})
     tiers = reward_tiers(settings)
     ladder = " · ".join(f"{t['stamps']} stamp = {t['title']}" + (f" (pilih: {', '.join(t['options'])})" if t["options"] else "") for t in tiers)
-    text = (f"{ladder} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
+    join_txt = (f"Hadiah gabung {join_gift_label(jg)}, langsung saat scan pertama · " if jg.get("enabled") else "Hadiah gabung nonaktif · ")
+    text = join_txt + (f"{ladder} (Rp{format_rp(settings['rewardValueRp'])}), {'bisa ditukar di hari yang sama' if int(settings.get('rewardRedeemAfterDays', 0) or 0) == 0 else ('ditukar besok harinya' if int(settings.get('rewardRedeemAfterDays')) == 1 else 'ditukar ' + str(settings.get('rewardRedeemAfterDays')) + ' hari kemudian')}"
             + (f" · Balik Lagi {wv.get('title')}" + (f", min. Rp{format_rp(wv.get('minSpendRp', 0))}" if wv.get('minSpendRp') else "") + f", mulai {wv.get('startAfterDays')} hari setelah daftar, berlaku {wv.get('validDays')} hari" if wv.get("enabled") else " · Balik Lagi nonaktif")
             + f" · kuota tukar {settings.get('maxRedemptionsPerOutletPerDay', 0) or '∞'}/gerobak/hari")
     # Tidak ada "program resmi": yang tersimpan di Pengaturan itulah programnya. Kolom lama dipertahankan agar klien lama tidak error.

@@ -252,14 +252,23 @@ async def reconciliation(db: AsyncIOMotorDatabase, from_day: str, to_day: str, a
     """Lapis 3: hadiah keluar (laporan Ops per outlet-day) vs penukaran voucher di sistem."""
     outlets = await outlet_map(db, area_q or {})
     redeemed: dict[tuple, int] = defaultdict(int)
-    async for v in db.vouchers.find({"status": "used", "usedAt": wib_range(from_day, to_day)}, {"usedOutletId": 1, "usedAt": 1}):
+    joined: dict[tuple, int] = defaultdict(int)      # hadiah gabung ditukar
+    new_members: dict[tuple, int] = defaultdict(int)
+    async for v in db.vouchers.find({"status": "used", "usedAt": wib_range(from_day, to_day)}, {"usedOutletId": 1, "usedAt": 1, "type": 1, "minSpendRp": 1}):
         if v.get("usedOutletId") in outlets:
-            redeemed[(v["usedOutletId"], wib_day_of(v["usedAt"]))] += 1
+            key = (v["usedOutletId"], wib_day_of(v["usedAt"]))
+            if v.get("type") == "gabung":
+                joined[key] += 1
+                if v.get("minSpendRp"):
+                    continue  # potongan harga bukan "hadiah keluar" yang dilaporkan Ops
+            redeemed[key] += 1
+    async for m in db.members.find({"joinedDay": {"$gte": from_day, "$lte": to_day}, "firstOutletId": {"$in": list(outlets)}, "isStaff": {"$ne": True}}, {"firstOutletId": 1, "joinedDay": 1}):
+        new_members[(m["firstOutletId"], m["joinedDay"])] += 1
     reported: dict[tuple, dict] = {}
     async for t in db.outlet_transactions.find({"day": {"$gte": from_day, "$lte": to_day}, "outletId": {"$in": list(outlets)}}):
         reported[(t["outletId"], t["day"])] = t
     rows = []
-    for key in sorted(set(redeemed) | set(reported), key=lambda k: (k[1], outlets[k[0]]["code"])):
+    for key in sorted(set(redeemed) | set(reported) | set(joined) | set(new_members), key=lambda k: (k[1], outlets[k[0]]["code"])):
         t = reported.get(key)
         given = t.get("rewardsGiven") if t else None
         used = redeemed.get(key, 0)
@@ -267,6 +276,9 @@ async def reconciliation(db: AsyncIOMotorDatabase, from_day: str, to_day: str, a
         rows.append({
             "outletId": key[0], "outlet": outlets[key[0]]["name"], "code": outlets[key[0]]["code"], "day": key[1],
             "redeemed": used, "rewardsGiven": given, "diff": diff,
+            "newMembers": new_members.get(key, 0), "joinRedeemed": joined.get(key, 0),
+            # Member baru dibanding transaksi: lonjakan di satu gerobak = tanda nomor karangan demi hadiah gabung
+            "newMemberPct": round(new_members.get(key, 0) / t["transactions"] * 100) if t and t.get("transactions") else None,
             "status": "belum_lapor" if given is None else ("cocok" if diff == 0 else ("hadiah_lebih" if diff > 0 else "voucher_lebih")),
         })
     mismatch = [r for r in rows if r["status"] in ("hadiah_lebih", "voucher_lebih")]

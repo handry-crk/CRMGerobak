@@ -20,17 +20,21 @@ def voucher_public(v: dict, settings: dict | None = None) -> dict:
         "validTo": v["validTo"],
         "validFromText": format_tanggal(v["validFrom"]),
         "validToText": format_tanggal(v["validTo"]),
-        "status": v["status"],
+        # Lewat tanggal tapi job kedaluwarsa belum jalan (mis. hadiah gabung yang hanya berlaku hari itu) → tampil hangus
+        "status": "expired" if v["status"] in ("active", "scheduled") and v["validTo"] < today_wib() else v["status"],
         "usedAt": v.get("usedAt"),
         "usedOutletName": v.get("usedOutletName"),
         "redeemCode": v.get("redeemCode"),
         "redeemExpiresAt": v.get("redeemExpiresAt"),
         "campaignCode": v.get("campaignCode"),
-        "description": (
-            f"Min. belanja Rp{format_rp(v['minSpendRp'])}" if v.get("minSpendRp") else ""
-        ),
-        # Untuk layar hijau: apa yang harus dilakukan crew
-        "isDiscount": v["type"] in ("balik_lagi", "campaign") and int(v.get("valueRp", 0)) > 0 and int(v.get("minSpendRp", 0)) > 0,
+        "description": " · ".join(x for x in (
+            f"Min. belanja Rp{format_rp(v['minSpendRp'])}" if v.get("minSpendRp") else "",
+            f"hari ini saja di {v['onlyOutletName']}" if v.get("onlyOutletName") else "",
+        ) if x),
+        "onlyOutletName": v.get("onlyOutletName"),
+        "onlyOutletId": v.get("onlyOutletId"),
+        # Untuk layar penukaran: apa yang harus dilakukan crew
+        "isDiscount": v["type"] in ("balik_lagi", "campaign", "gabung") and int(v.get("valueRp", 0)) > 0 and int(v.get("minSpendRp", 0)) > 0,
         "crewInstruction": (
             f"Kurangi total belanja Rp{format_rp(v.get('valueRp', 0))} (min. belanja Rp{format_rp(v['minSpendRp'])})"
             if v.get("minSpendRp") else f"Berikan {v.get('choice') or v['title']}"
@@ -40,6 +44,40 @@ def voucher_public(v: dict, settings: dict | None = None) -> dict:
         "choice": v.get("choice"),
         "tierStamps": v.get("tierStamps"),
     }
+
+
+async def create_join_gift(db: AsyncIOMotorDatabase, member: dict, outlet: dict, settings: dict, device_token: str | None) -> dict | None:
+    """Hadiah gabung: langsung bisa ditukar, hanya hari ini dan hanya di gerobak tempat gabung.
+    Pengaman (belum ada OTP): satu per HP, nomor crew & nomor yang pernah dihapus tidak dapat, kuota penukaran per gerobak."""
+    cfg = settings.get("joinGift") or {}
+    if not cfg.get("enabled") or member.get("isStaff") or member.get("welcomeBlocked"):
+        return None
+    if device_token:
+        import hashlib
+        key = hashlib.sha256(("gift:" + device_token).encode()).hexdigest()
+        try:
+            await db.join_gift_devices.insert_one({"_id": key, "memberId": member["_id"], "at": iso(now_utc())})
+        except Exception:
+            return None  # HP ini sudah pernah dapat hadiah gabung (akun lain)
+    today = today_wib()
+    product = cfg.get("kind") == "product"
+    doc = {
+        "_id": new_id("vch"),
+        "memberId": member["_id"],
+        "type": "gabung",
+        "title": (cfg.get("title") or ("Produk gratis" if product else "Potongan gabung")).strip()[:60],
+        "valueRp": int(cfg.get("valueRp") or 0),
+        "minSpendRp": 0 if product else int(cfg.get("minSpendRp") or 0),
+        "options": list(cfg.get("options") or []) if product else [],
+        "onlyOutletId": outlet["_id"],
+        "onlyOutletName": outlet["name"],
+        "validFrom": today,
+        "validTo": today,
+        "status": "active",
+        "createdAt": iso(now_utc()),
+    }
+    await db.vouchers.insert_one(doc)
+    return doc
 
 
 async def create_welcome_voucher(db: AsyncIOMotorDatabase, member_id: str, settings: dict) -> dict | None:
@@ -115,6 +153,7 @@ async def member_vouchers(db: AsyncIOMotorDatabase, member_id: str, include_hist
     q: dict = {"memberId": member_id}
     if not include_history:
         q["status"] = {"$in": ["active", "scheduled"]}
+        q["validTo"] = {"$gte": today_wib()}  # yang sudah lewat tidak ditampilkan walau job kedaluwarsa belum jalan
     cur = db.vouchers.find(q).sort("createdAt", -1)
     return [voucher_public(v) async for v in cur]
 
@@ -168,6 +207,8 @@ async def redeem_voucher(
     outlet = await db.outlets.find_one({"qrToken": qr_token, "active": True})
     if not outlet:
         raise RedeemError("Scan QR gerobak dulu ya, Kak.", "no_outlet")
+    if voucher.get("onlyOutletId") and voucher["onlyOutletId"] != outlet["_id"]:
+        raise RedeemError(f"Hadiah gabung cuma bisa dipakai hari ini di {voucher.get('onlyOutletName') or 'gerobak tempat gabung'} ya, Kak.", "wrong_outlet")
     since = iso(now_utc() - timedelta(minutes=int(settings.get("outletSessionMinutes", 60))))
     recent = await db.stamps.find_one(
         {"memberId": member["_id"], "outletId": outlet["_id"], "at": {"$gte": since}}
@@ -182,12 +223,19 @@ async def redeem_voucher(
         if await pending_review(db, member["_id"], exclude_stamp_id=recent["_id"]):
             raise RedeemError("Nilai kunjungan sebelumnya dulu ya, Kak, biar voucher bisa ditukar.", "need_review")
 
-    # Lapis 1: kuota penukaran per gerobak per hari
-    quota = int(settings.get("maxRedemptionsPerOutletPerDay", 0) or 0)
+    # Lapis 1: kuota penukaran per gerobak per hari. Hadiah gabung punya kuota sendiri.
+    is_join = voucher["type"] == "gabung"
+    quota = int(((settings.get("joinGift") or {}).get("perOutletPerDay") if is_join else settings.get("maxRedemptionsPerOutletPerDay", 0)) or 0)
     if quota:
         used_today = await db.vouchers.count_documents(
-            {"status": "used", "usedOutletId": outlet["_id"], "usedAt": wib_range(today, today)}
+            {"status": "used", "usedOutletId": outlet["_id"], "usedAt": wib_range(today, today), "type": "gabung" if is_join else {"$ne": "gabung"}}
         )
+        if used_today >= quota and is_join:
+            await db.alerts.insert_one({
+                "_id": new_id("alr"), "type": "join_quota", "outletId": outlet["_id"], "outletCode": outlet["code"], "memberId": member["_id"],
+                "day": today, "at": iso(now_utc()), "note": f"Kuota {quota} hadiah gabung/hari tercapai",
+            })
+            raise RedeemError("Hadiah gabung di gerobak ini hari ini sudah habis, Kak. Stamp Kakak tetap masuk.", "join_quota")
         if used_today >= quota:
             await db.alerts.insert_one({
                 "_id": new_id("alr"), "type": "redeem_quota", "outletId": outlet["_id"], "outletCode": outlet["code"], "memberId": member["_id"],

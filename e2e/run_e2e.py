@@ -250,13 +250,15 @@ async def main(base: str, chrome: str, shots: str):
             await pg.fill("#name", "Dina")
             await pg.fill("#phone", "+62 812-3456-7890")
             assert await pg.input_value("#phone") == "081234567890"
-            await pg.click('button:has-text("Ambil stamp")')
-            await pg.wait_for_selector("text=Stamp pertama dapet")
+            await pg.click('button:has-text("Gabung & ambil hadiah")')
+            await pg.wait_for_selector("text=Stamp pertama")
             await expect(pg.locator("text=Potongan Balik Lagi").first).to_be_visible()
+            await expect(pg.locator("text=Ini hadiah gabung buat Kakak").first).to_be_visible()
+            await expect(pg.locator('div.card:has-text("Potongan gabung") button:has-text("Tukar sekarang di gerobak")')).to_be_enabled()
             await expect(pg.locator("text=Udah dilayani?").first).to_be_visible()
             assert await pg.locator("text=rasanya gimana").count() == 0
             await pg.screenshot(path=f"{shots}/c01_register.png", full_page=True)
-        await step("Customer: daftar (nama + nomor 08), stamp 1, voucher Balik Lagi terjadwal, tanpa tanya rasa", t_register())
+        await step("Customer: daftar (nama + nomor 08), stamp 1, hadiah gabung langsung bisa ditukar, voucher Balik Lagi terjadwal, tanpa tanya rasa", t_register())
 
         async def t_service_today_optional():
             await pg.click('button[aria-label^="Udah dilayani?"][aria-label*="Puas banget"]')
@@ -333,7 +335,7 @@ async def main(base: str, chrome: str, shots: str):
             await p3.wait_for_selector("#name")
             await p3.fill("#name", "Crew")
             await p3.fill("#phone", "08990000111")
-            await p3.click('button:has-text("Ambil stamp")')
+            await p3.click('button:has-text("Gabung & ambil hadiah")')
             await p3.wait_for_selector("text=terdaftar sebagai crew")
             assert await p3.locator("text=Potongan Balik Lagi").count() == 0
             await ctx3.close()
@@ -377,8 +379,8 @@ async def main(base: str, chrome: str, shots: str):
             await ad.wait_for_selector("text=Pratinjau · data dummy")
             await ad.wait_for_selector("#name")
             await ad.fill("#name", "Tes"); await ad.fill("#phone", "081200009999")
-            await ad.click('button:has-text("Ambil stamp")')
-            await ad.wait_for_selector("text=Stamp pertama dapet")
+            await ad.click('button:has-text("Gabung & ambil hadiah")')
+            await ad.wait_for_selector("text=Stamp pertama")
             await ad.click('button:has-text("Stamp penuh")')
             await ad.wait_for_selector("text=stamp penuh!")
             await ad.click('button[aria-label^="Cimol dari"][aria-label*="Puas banget"]')
@@ -442,12 +444,12 @@ async def main(base: str, chrome: str, shots: str):
             await expect(lp.locator("text=Kebijakan Privasi").first).to_be_visible()
             await lp.fill("#name", "Rani")
             await lp.fill("#phone", "081200009999")
-            await lp.click('button:has-text("Ambil stamp")')
+            await lp.click('button:has-text("Gabung & ambil hadiah")')
             await lp.wait_for_selector("text=Stamp cuma bisa diambil di gerobak")
             await lp.screenshot(path=f"{shots}/l01_daftar_dari_jauh.png", full_page=True)
             await lctx.set_geolocation(BRAGA)
-            await lp.click('button:has-text("Ambil stamp")')
-            await lp.wait_for_selector("text=Stamp pertama dapet")
+            await lp.click('button:has-text("Gabung & ambil hadiah")')
+            await lp.wait_for_selector("text=Stamp pertama")
         await step("Lokasi: daftar dari Jakarta ditolak, di gerobak berhasil", t_far_register())
 
         async def t_far_member():
@@ -468,8 +470,8 @@ async def main(base: str, chrome: str, shots: str):
             await np_.goto(f"{base}/s/{outs[0]['qrToken']}")
             await np_.fill("#name", "Tono")
             await np_.fill("#phone", "081200008888")
-            await np_.click('button:has-text("Ambil stamp")')
-            await np_.wait_for_selector("text=Stamp pertama dapet", timeout=15000)  # kuota tanpa lokasi: 1
+            await np_.click('button:has-text("Gabung & ambil hadiah")')
+            await np_.wait_for_selector("text=Stamp pertama", timeout=15000)  # kuota tanpa lokasi: 1
             await np_.goto(f"{base}/s/{outs[1]['qrToken']}")
             await np_.wait_for_selector("text=izinkan lokasi dulu")
             await expect(np_.locator('button:has-text("Izinkan lokasi & ambil stamp")')).to_be_visible()
@@ -520,8 +522,8 @@ async def main(base: str, chrome: str, shots: str):
             await tp.goto(f"{base}/s/{qa}")
             await tp.wait_for_selector("text=2 stamp = Topping gratis · 5 stamp = Cimol Bojot kecil gratis")
             await tp.fill("#name", "Lala"); await tp.fill("#phone", "081200005555")
-            await tp.click('button:has-text("Ambil stamp")')
-            await tp.wait_for_selector("text=Stamp pertama dapet")
+            await tp.click('button:has-text("Gabung & ambil hadiah")')
+            await tp.wait_for_selector("text=Stamp pertama")
             await expect(tp.locator("text=1 stamp lagi").first).to_be_visible()
             await tp.screenshot(path=f"{shots}/t01_kartu_tangga.png", full_page=True)
             await tp.goto(f"{base}/s/{qb}")

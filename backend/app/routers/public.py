@@ -11,6 +11,7 @@ from ..db import (FEEDBACK_TAGS, PRODUCT_TAGS, PRODUCT_TAGS_BY_GROUP, RATING_GRO
 from ..security import client_ip, current_member, enforce_rate
 from ..services import stamp as stamp_svc
 from ..services.stamp import StampError, member_public, outlet_public
+from ..services.stamp import join_gift_public
 from ..services.voucher import RedeemError, member_vouchers, redeem_voucher
 from ..utils import iso, new_id, normalize_phone, now_utc
 
@@ -204,7 +205,7 @@ async def delete_me(body: DeleteIn, request: Request, member: dict = Depends(cur
 async def program_info(db: AsyncIOMotorDatabase = Depends(get_db)):
     """Ringkasan program untuk halaman Panduan Crew (tanpa data pribadi maupun ambang anti-fraud)."""
     s = await get_settings(db)
-    return {"stampsPerReward": s["stampsPerReward"], "rewardTitle": s["rewardTitle"], "rewardTiers": s["rewardTiers"], "welcomeVoucher": s["welcomeVoucher"],
+    return {"stampsPerReward": s["stampsPerReward"], "rewardTitle": s["rewardTitle"], "rewardTiers": s["rewardTiers"], "joinGift": join_gift_public(s), "welcomeVoucher": s["welcomeVoucher"],
             "rewardRedeemAfterDays": s.get("rewardRedeemAfterDays", 0), "redeemCountdownSec": s.get("redeemCountdownSec", 180),
             "locationCheck": s.get("geofenceMode", "tolak") == "tolak"}
 

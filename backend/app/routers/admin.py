@@ -125,7 +125,7 @@ async def preview_config(user: dict = Depends(current_admin), db: AsyncIOMotorDa
     from ..db import FEEDBACK_TAGS, PRODUCT_TAGS, PRODUCT_TAGS_BY_GROUP, SERVICE_TAGS, SERVICE_TAGS_BY_GROUP, SOURCES
     s = await get_settings(db)
     return {
-        "settings": {k: s[k] for k in ("stampsPerReward", "rewardTitle", "rewardValueRp", "rewardTiers", "welcomeVoucher", "rewardRedeemAfterDays",
+        "settings": {k: s[k] for k in ("stampsPerReward", "rewardTitle", "rewardValueRp", "rewardTiers", "welcomeVoucher", "joinGift", "rewardRedeemAfterDays",
                                        "rewardVoucherValidDays", "redeemCountdownSec", "feedbackPrompt", "feedbackRequired",
                                        "activePromoCode", "activePromoQuestion")},
         "meta": {"sources": list(SOURCES), "feedbackTags": list(FEEDBACK_TAGS), "productTags": list(PRODUCT_TAGS), "serviceTags": list(SERVICE_TAGS),
@@ -677,6 +677,40 @@ def _flatten(d: dict, prefix: str = "") -> dict:
     return out
 
 
+def _join_gift_update(body: dict, current: dict) -> dict:
+    jg = {**current, **{k: v for k, v in body.items() if k in DEFAULT_SETTINGS["joinGift"]}}
+    jg["enabled"] = bool(jg.get("enabled"))
+    if jg.get("kind") not in ("discount", "product"):
+        raise HTTPException(422, {"code": "bad_join_gift", "message": "Bentuk hadiah gabung harus potongan atau gratis produk."})
+    try:
+        for k in ("valueRp", "minSpendRp", "perOutletPerDay"):
+            jg[k] = int(jg.get(k) or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(422, {"code": "bad_join_gift", "message": "Nilai, minimal belanja, dan kuota hadiah gabung harus angka."})
+    if min(jg["valueRp"], jg["minSpendRp"], jg["perOutletPerDay"]) < 0:
+        raise HTTPException(422, {"code": "bad_join_gift", "message": "Angka hadiah gabung tidak boleh negatif."})
+    opts = jg.get("options") or []
+    if isinstance(opts, str):
+        opts = opts.split(",")
+    jg["options"] = list(dict.fromkeys(str(o).strip()[:40] for o in opts if str(o).strip()))[:6]
+    jg["title"] = str(jg.get("title") or "").strip()[:60]
+    if jg["enabled"]:
+        if jg["kind"] == "discount":
+            if jg["valueRp"] <= 0:
+                raise HTTPException(422, {"code": "bad_join_gift", "message": "Isi nilai potongan hadiah gabung."})
+            if jg["minSpendRp"] and jg["minSpendRp"] <= jg["valueRp"]:
+                raise HTTPException(422, {"code": "bad_join_gift", "message": "Minimal belanja harus lebih besar dari nilai potongan."})
+            jg["options"] = []
+            jg["title"] = jg["title"] or "Potongan gabung"
+        else:
+            if not jg["title"]:
+                raise HTTPException(422, {"code": "bad_join_gift", "message": "Isi nama produk gratis untuk hadiah gabung."})
+            if len(jg["options"]) == 1:
+                raise HTTPException(422, {"code": "bad_join_gift", "message": "Pilihan menu hadiah gabung minimal 2 (atau kosongkan)."})
+            jg["minSpendRp"] = 0
+    return jg
+
+
 def _tiers_text(tiers) -> str:
     return " | ".join(f"{t['stamps']}: {t['title']}" + (f" ({'/'.join(t['options'])})" if t.get("options") else "") for t in tiers or [])
 
@@ -741,6 +775,8 @@ async def write_settings(body: dict, user: dict = Depends(LEAD), db: AsyncIOMoto
     upd = {k: v for k, v in body.items() if k in allowed}
     if "welcomeVoucher" in upd:
         upd["welcomeVoucher"] = {**DEFAULT_SETTINGS["welcomeVoucher"], **(upd["welcomeVoucher"] or {})}
+    if "joinGift" in upd:
+        upd["joinGift"] = _join_gift_update(upd["joinGift"] or {}, (await get_settings(db))["joinGift"])
     for k in ("stampsPerReward", "maxStampsPerOutletPerDay", "maxStampsPerDay", "minMinutesBetweenStamps", "geofenceM",
               "noLocationStampsPer7d", "retentionInactiveMonths", "rewardVoucherValidDays", "redeemCountdownSec", "rewardRedeemAfterDays", "maxRedemptionsPerOutletPerDay"):
         if k in upd:

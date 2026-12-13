@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, cpath, getDevice, isDemo, rememberQr, requestId, setDevice } from '../api.js'
+import { api, cpath, getDevice, isDemo, rememberQr, requestId, setDevice, fmtRp } from '../api.js'
 import { Confetti, Dots, Header, PhoneForm, RedeemFlow, VoucherCard } from '../components/Shared.jsx'
 import { FeedbackBlock, useFeedbackMeta } from '../components/Feedback.jsx'
 import MemberCard from '../components/MemberCard.jsx'
@@ -154,12 +154,17 @@ export default function Scan() {
     )
   }
 
+  const jg = outlet?.joinGift
+
   if (state.phase === 'phone') {
     return (
       <main className="cust">
         <Header title={outlet?.name || 'Gerobak AA'} subtitle={outlet?.area} />
         <PhoneForm onSubmit={submitPhone} busy={busy} error={formErr} requireName locationNote={!!outlet?.locationCheck}
-          sub={(outlet?.rewardTiers?.length ? outlet.rewardTiers : [{ stamps: outlet?.stampsPerReward || 5, title: outlet?.rewardTitle || 'Cimol Bojot kecil gratis' }]).map((t) => `${t.stamps} stamp = ${t.title}`).join(' · ') + '.'} />
+          headline={jg ? 'Gabung, langsung dapet hadiah.' : undefined}
+          offer={jg ? { main: jg.kind === 'product' ? `${jg.title} buat Kakak, hari ini.` : `Potongan Rp${fmtRp(jg.valueRp)} buat belanja hari ini.`, note: [jg.kind !== 'product' && jg.minSpendRp > 0 ? `Min. belanja Rp${fmtRp(jg.minSpendRp)}` : '', 'Dipakai di gerobak ini sebelum bayar'].filter(Boolean).join(' · ') + '.' } : null}
+          submitLabel={jg ? 'Gabung & ambil hadiah' : 'Ambil stamp'}
+          sub={'Kumpulin stamp: ' + (outlet?.rewardTiers?.length ? outlet.rewardTiers : [{ stamps: outlet?.stampsPerReward || 5, title: outlet?.rewardTitle || 'Cimol Bojot kecil gratis' }]).map((t) => `${t.stamps} stamp = ${t.title}`).join(' · ') + '.'} />
         <div className="px-4 mt-6 text-xs text-charcoal/60">Udah pernah gabung tapi ganti HP? <Link className="tap-link" to={cpath('/saya')}>Masukkan nomor di sini</Link>.</div>
       </main>
     )
@@ -171,8 +176,9 @@ export default function Scan() {
   const gate = !!res.feedbackRequired && reviewPending // yang wajib: penilaian kunjungan SEBELUMNYA (sudah dilayani & dimakan)
   const canRedeem = !gate // sesi outlet aktif karena baru saja scan di sini
   const welcomeId = res.isNewMember ? res.welcomeVoucher?.id : null
-  const activeVouchers = res.vouchers.filter((v) => v.status === 'active' && v.id !== welcomeId)
-  const otherVouchers = res.vouchers.filter((v) => v.status !== 'active' && v.id !== welcomeId)
+  const shownAbove = (v) => v.id === welcomeId || v.id === res.joinGift?.id
+  const activeVouchers = res.vouchers.filter((v) => v.status === 'active' && !shownAbove(v))
+  const otherVouchers = res.vouchers.filter((v) => v.status !== 'active' && !shownAbove(v))
 
   return (
     <main className="cust relative overflow-hidden">
@@ -190,8 +196,16 @@ export default function Scan() {
             {loc.msg && <div className="mt-2 text-sm text-brand font-bold">{loc.msg}</div>}
           </div>
         )}
+        {res.joinGift && (
+          <div className="mt-4 text-left">
+            <VoucherCard v={res.vouchers.find((v) => v.id === res.joinGift.id) || res.joinGift} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di bawah dulu." />
+          </div>
+        )}
         {res.isNewMember && res.welcomeVoucher && (
-          <div className="mt-4 text-left"><VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di bawah dulu." /></div>
+          <div className="mt-4 text-left">
+            {res.joinGift && <div className="text-xs font-bold text-charcoal/70 mb-1.5">Bonus kalau balik lagi:</div>}
+            <VoucherCard v={res.welcomeVoucher} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di bawah dulu." />
+          </div>
         )}
       </section>
 
@@ -223,7 +237,11 @@ export default function Scan() {
       {activeVouchers.length > 0 && (
         <section className="px-4 mt-6 space-y-3">
           <div className="font-extrabold">Voucher Kakak</div>
-          {activeVouchers.map((v) => <VoucherCard key={v.id} v={v} canRedeem={canRedeem} onRedeem={setRedeem} hint="Isi penilaian di atas dulu." />)}
+          {activeVouchers.map((v) => {
+            const elsewhere = v.onlyOutletId && v.onlyOutletId !== outlet.id   // hadiah gabung dari gerobak lain
+            return <VoucherCard key={v.id} v={v} canRedeem={canRedeem && !elsewhere} onRedeem={setRedeem}
+              hint={elsewhere ? `Hadiah gabung cuma bisa dipakai hari ini di ${v.onlyOutletName}.` : 'Isi penilaian di atas dulu.'} />
+          })}
         </section>
       )}
       {otherVouchers.filter((v) => v.status === 'scheduled').length > 0 && (

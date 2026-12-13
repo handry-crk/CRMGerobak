@@ -43,10 +43,12 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
     <div className={`card ${v.status === 'active' ? 'border-brand bg-tint/40' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          {v.type === 'gabung' && <div className="text-[11px] font-extrabold uppercase tracking-wide text-brand">Hadiah gabung</div>}
           <div className="font-extrabold leading-tight">{v.title}</div>
           <div className="text-[13px] text-charcoal/70 mt-1">
-            {scheduled ? `Berlaku ${fmtTanggal(v.validFrom, { year: undefined })}–${fmtTanggal(v.validTo)}` : `Berlaku sampai ${fmtTanggal(v.validTo)}`}
-            {v.description ? ` · ${v.description}` : ''}
+            {v.type === 'gabung'
+              ? [v.minSpendRp > 0 ? `Min. belanja Rp${fmtRp(v.minSpendRp)}` : '', v.status === 'active' ? `Berlaku hari ini saja di ${v.onlyOutletName || 'gerobak ini'}` : ''].filter(Boolean).join(' · ')
+              : <>{scheduled ? `Berlaku ${fmtTanggal(v.validFrom, { year: undefined })}–${fmtTanggal(v.validTo)}` : `Berlaku sampai ${fmtTanggal(v.validTo)}`}{v.description ? ` · ${v.description}` : ''}</>}
           </div>
         </div>
         {v.valueRp > 0 && <div className="text-brand font-extrabold whitespace-nowrap">Rp{fmtRp(v.valueRp)}</div>}
@@ -54,7 +56,7 @@ export function VoucherCard({ v, canRedeem, onRedeem, hint }) {
       {v.status === 'active' && (
         <div className="mt-3">
           {v.options?.length > 0 && <div className="text-xs text-charcoal/80 mb-2">Bebas pilih satu: <b>{v.options.join(' · ')}</b></div>}
-          {v.isDiscount && <div className="text-xs text-deep font-bold mb-2">Tunjukkan ke crew <u>sebelum bayar</u> ya, Kak.</div>}
+          {v.isDiscount && <div className="text-xs text-deep font-bold mb-2">Tukar <u>sebelum bayar</u> ya, Kak.</div>}
           <button className="btn-primary w-full" disabled={!canRedeem} onClick={() => onRedeem(v)}>Tukar sekarang di gerobak</button>
           {!canRedeem && <div className="text-xs text-center mt-2 text-charcoal/70">{hint || 'Scan QR gerobak dulu ya, Kak.'}</div>}
         </div>
@@ -164,7 +166,7 @@ export function tidyPhone(raw) {
 }
 export const phoneOk = (p) => /^08\d{8,11}$/.test(p)
 
-export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = false, submitLabel = 'Ambil stamp', locationNote = false, returning = false }) {
+export function PhoneForm({ onSubmit, busy, error, headline, sub, offer, requireName = false, submitLabel = 'Ambil stamp', locationNote = false, returning = false }) {
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [optIn, setOptIn] = useState(true)
@@ -172,7 +174,14 @@ export function PhoneForm({ onSubmit, busy, error, headline, sub, requireName = 
   return (
     <form className="px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (ready) onSubmit(phone, optIn, name.trim()) }}>
       <h1 className="text-2xl font-extrabold leading-tight">{headline || 'Scan, dapet stamp.'}</h1>
-      <p className="mt-1 text-charcoal/80">{sub}</p>
+      {offer && (
+        <div className="mt-3 rounded-2xl border-2 border-brand bg-tint/50 px-4 py-3">
+          <div className="text-[11px] font-extrabold uppercase tracking-wide text-brand">Hadiah gabung</div>
+          <div className="font-extrabold leading-snug">{offer.main}</div>
+          {offer.note && <div className="text-xs text-charcoal/80 mt-0.5">{offer.note}</div>}
+        </div>
+      )}
+      <p className="mt-3 text-charcoal/80">{sub}</p>
       {requireName && (
         <>
           <label className="block mt-5 text-sm font-bold" htmlFor="name">Nama panggilan</label>
